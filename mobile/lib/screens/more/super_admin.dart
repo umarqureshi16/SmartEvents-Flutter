@@ -6,6 +6,7 @@ import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../models/models.dart';
 import '../../widgets/common.dart';
+import 'admin_console.dart';
 
 Map<String, dynamic> _m(dynamic v) => v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
 List<Map<String, dynamic>> _l(dynamic v) => v is List ? v.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList() : [];
@@ -320,7 +321,7 @@ class SuperAdminScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DefaultTabController(
-        length: 6,
+        length: 8,
         child: Scaffold(
           appBar: AppBar(
             title: const Text('Super admin'),
@@ -329,6 +330,8 @@ class SuperAdminScreen extends StatelessWidget {
               Tab(text: 'Risk'),
               Tab(text: 'Vendors'),
               Tab(text: 'Disputes'),
+              Tab(text: 'Content'),
+              Tab(text: 'Announcements'),
               Tab(text: 'Logs'),
               Tab(text: 'Signup code'),
             ]),
@@ -338,6 +341,8 @@ class SuperAdminScreen extends StatelessWidget {
             _Risk(),
             _Providers(),
             _SaDisputes(),
+            AdminContentTab(),
+            AdminAnnouncementsTab(),
             AuditLogTab(path: '/super-admin/logs'),
             _SignupCode(),
           ]),

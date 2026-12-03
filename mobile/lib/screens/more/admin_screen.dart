@@ -5,6 +5,7 @@ import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../models/models.dart';
 import '../../widgets/common.dart';
+import 'admin_console.dart';
 import 'super_admin.dart';
 
 /// The admin panel: platform numbers, people (restrict, verify vendors,
@@ -14,7 +15,7 @@ class AdminScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DefaultTabController(
-        length: 6,
+        length: 8,
         child: Scaffold(
           appBar: AppBar(
             title: const Text('Admin'),
@@ -23,11 +24,13 @@ class AdminScreen extends StatelessWidget {
               Tab(text: 'Business'),
               Tab(text: 'People'),
               Tab(text: 'Bookings'),
+              Tab(text: 'Content'),
+              Tab(text: 'Announcements'),
               Tab(text: 'Disputes'),
               Tab(text: 'Activity'),
             ]),
           ),
-          body: const TabBarView(children: [_Overview(), AdminOverviewTab(), _People(), AdminBookingsTab(), _Disputes(), AuditLogTab(path: '/admin/audit-logs')]),
+          body: const TabBarView(children: [_Overview(), AdminOverviewTab(), _People(), AdminBookingsTab(), AdminContentTab(), AdminAnnouncementsTab(), _Disputes(), AuditLogTab(path: '/admin/audit-logs')]),
         ),
       );
 }
@@ -188,6 +191,7 @@ class _PeopleState extends State<_People> {
                             title: Text('${u['name']}', style: const TextStyle(fontWeight: FontWeight.w800)),
                             subtitle: Text('${u['email']}\n${titleCase(role)}${role == 'provider' ? (verified ? ' · verified' : ' · not verified') : ''}', style: TextStyle(color: p.muted)),
                             isThreeLine: true,
+                            onTap: () => showUserDetail(context, idOf(u)!),
                             trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                               StatusChip(status),
                               PopupMenuButton<String>(
