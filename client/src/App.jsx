@@ -216,6 +216,8 @@ function App() {
                     <Route element={<ProtectedRoute roles={['admin', 'superadmin']} />}>
                       <Route path="/admin/users" element={<AdminPanel user={user} />} />
                       <Route path="/admin/events" element={<AdminPanel user={user} />} />
+                      <Route path="/admin/content" element={<AdminPanel user={user} />} />
+                      <Route path="/admin/announcements" element={<AdminPanel user={user} />} />
                     </Route>
 
                     <Route path="*" element={<NotFound />} />

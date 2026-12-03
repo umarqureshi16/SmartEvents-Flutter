@@ -203,8 +203,8 @@ export default function ProviderDashboard({ user }) {
                                             <Link to={`/negotiate/${b._id}`} className="h-full p-3 rounded-2xl bg-surface-2 border border-border hover:border-brand/50 transition-colors flex items-center gap-3">
                                                 {b.eventId?.image ? <img src={b.eventId.image} alt="" className="w-12 h-12 rounded-xl object-cover shrink-0" loading="lazy" /> : <span className="w-12 h-12 rounded-xl bg-brand/10 text-brand flex items-center justify-center shrink-0"><CalendarDays size={18} aria-hidden="true" /></span>}
                                                 <span className="min-w-0 flex-1">
-                                                    <span className="block text-sm font-bold truncate">{titleOf(b)}</span>
-                                                    <span className="block text-[11px] text-muted truncate">{b.customerId?.name || 'Organizer'} · {formatDateRange(b.eventDetails?.date, b.eventDetails?.endDate)}</span>
+                                                    <span className="block text-sm font-bold truncate" title={titleOf(b)}>{titleOf(b)}</span>
+                                                    <span className="block text-[11px] text-muted truncate" title={`${b.customerId?.name || 'Organizer'} · ${formatDateRange(b.eventDetails?.date, b.eventDetails?.endDate)}`}>{b.customerId?.name || 'Organizer'} · {formatDateRange(b.eventDetails?.date, b.eventDetails?.endDate)}</span>
                                                 </span>
                                                 <span className="text-right shrink-0 space-y-1">
                                                     <span className="block text-sm font-black text-success">{formatCurrency(b.offerPrice)}</span>

@@ -112,7 +112,15 @@ const NAV_BY_ROLE = {
 
     admin: [
         { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
-        { label: 'Users & disputes', path: '/admin/users', icon: ShieldCheck },
+        {
+            label: 'Admin console', path: '/admin/users', icon: ShieldCheck,
+            subOptions: [
+                { label: 'Accounts', desc: 'Roles, status and vendor verification', path: '/admin/users' },
+                { label: 'Content', desc: 'Hide or restore listings and reviews', path: '/admin/content' },
+                { label: 'Announcements', desc: 'Notify everyone or one group', path: '/admin/announcements' },
+                { label: 'Disputes', desc: 'Rule on escrow disputes', path: '/admin/users?tab=disputes' },
+            ],
+        },
         { label: 'AI Assistant', path: '/ai-concierge', icon: Sparkles },
         // Oversight links. The old 'Revenue' link opened a provider-only ledger
         // that is always empty for an admin account.

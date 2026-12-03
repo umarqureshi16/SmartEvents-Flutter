@@ -173,7 +173,7 @@ const ACTIONS = {
         description: "The provider's own event listings with ids, prices, dates and status.",
         params: {}, schema: z.object({}),
         run: async (_a, actor) => {
-            const rows = await Event.find({ createdBy: actor.id }).select('title category price date capacity location status').sort({ date: 1 }).lean();
+            const rows = await Event.find({ createdBy: actor.id }).setOptions({ withHidden: true }).select('title category price date capacity location status hidden').sort({ date: 1 }).lean();
             return rows.map((e) => ({ eventId: String(e._id), title: e.title, category: e.category, price: e.price, date: e.date, capacity: e.capacity, location: e.location, status: e.status }));
         },
     },

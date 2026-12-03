@@ -31,4 +31,7 @@ const reviewSchema = new mongoose.Schema({
     }
 }, { timestamps: true });
 
+// Admins can hide it from public lists (see plugins/moderation.js).
+reviewSchema.plugin(require('./plugins/moderation'));
+
 module.exports = mongoose.model('Review', reviewSchema);

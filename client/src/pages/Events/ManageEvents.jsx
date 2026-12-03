@@ -171,6 +171,9 @@ export default function ManageEvents() {
                             <div className="space-y-3">
                                 <div className="flex items-start justify-between gap-3">
                                     <h2 className="text-lg font-bold leading-snug">{event.title}</h2>
+                                    {event.hidden && (
+                                        <p className="mt-1 text-[11px] font-bold text-rose-500">Hidden from the public by an admin{event.moderation?.reason ? `: ${event.moderation.reason}` : ''}</p>
+                                    )}
                                     <Badge tone="brand">{event.category}</Badge>
                                 </div>
                                 <p className="text-sm text-muted line-clamp-2">{event.description}</p>

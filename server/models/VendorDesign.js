@@ -32,4 +32,7 @@ const vendorDesignSchema = new mongoose.Schema({
     source: { type: String, enum: ['ai', 'template', 'manual'], default: 'manual' },
 }, { timestamps: true });
 
+// Admins can hide it from public lists (see plugins/moderation.js).
+vendorDesignSchema.plugin(require('./plugins/moderation'));
+
 module.exports = mongoose.model('VendorDesign', vendorDesignSchema);

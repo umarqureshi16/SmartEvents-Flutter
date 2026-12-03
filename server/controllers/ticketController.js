@@ -34,6 +34,9 @@ exports.purchaseTicket = async (req, res) => {
         if (!event) {
             return res.status(404).json({ success: false, message: 'Event not found' });
         }
+        if (event.hidden) {
+            return res.status(403).json({ success: false, message: 'Tickets are not available for this listing.' });
+        }
 
         if (['cancelled', 'completed'].includes(event.status)) {
             return res.status(409).json({ success: false, message: `Tickets are not available: this event is ${event.status}.` });

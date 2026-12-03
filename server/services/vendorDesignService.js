@@ -379,7 +379,8 @@ async function addToGallery(vendorId, id, part = 0) {
     return { url, gallery: profile.portfolioImages };
 }
 
-const mine = (vendorId) => VendorDesign.find({ vendor: vendorId }).sort({ createdAt: -1 }).lean();
+// The vendor's own library includes designs an admin hid (shown with the reason).
+const mine = (vendorId) => VendorDesign.find({ vendor: vendorId }).setOptions({ withHidden: true }).sort({ createdAt: -1 }).lean();
 
 /** Published designs, optionally for one vendor / kind of event / budget. Hides blocked vendors. */
 async function browse({ vendor, eventType, maxCost, limit = 30 } = {}) {
@@ -405,7 +406,7 @@ async function browse({ vendor, eventType, maxCost, limit = 30 } = {}) {
 async function book(customerId, id, { date, location, offerPrice, message } = {}) {
     if (!mongoose.Types.ObjectId.isValid(id)) throw new NotFoundError('Design not found.');
     const d = await VendorDesign.findById(id).lean();
-    if (!d || !d.published) throw new NotFoundError('Design not found.');
+    if (!d || !d.published || d.hidden) throw new NotFoundError('Design not found.');
     if (!date || Number.isNaN(Date.parse(date))) throw new BadRequestError('Give the event date.');
     const profile = await VendorProfile.findOne({ userId: d.vendor }).select('location').lean();
     const booking = await require('./bookingService').createBooking({

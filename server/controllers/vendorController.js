@@ -125,7 +125,7 @@ exports.getServices = async (req, res) => {
         if (req.user.role !== 'provider') return res.status(403).json({ message: 'Provider access required' });
         const profile = await VendorProfile.findOne({ userId: req.user.id });
         if (!profile) return res.status(400).json({ message: 'Please create a vendor profile first' });
-        const services = await Service.find({ vendorId: profile._id });
+        const services = await Service.find({ vendorId: profile._id }).setOptions({ withHidden: true });
         res.json({ success: true, data: services });
     } catch (error) {
         res.status(500).json({ success: false, message: 'Error fetching services', error: error.message });

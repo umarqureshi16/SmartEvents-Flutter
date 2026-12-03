@@ -18,10 +18,18 @@ import SystemHealthMonitor from '../../components/SuperAdmin/SystemHealthMonitor
 import PlatformPulseFeed from '../../components/SuperAdmin/PlatformPulseFeed';
 import SignupCodeSettings from '../../components/SuperAdmin/SignupCodeSettings';
 import BusinessOverview from '../../components/Admin/BusinessOverview';
+import UserManagement from '../../components/Admin/UserManagement';
+import ContentModeration from '../../components/Admin/ContentModeration';
+import Announcements from '../../components/Admin/Announcements';
+import { UserCog, Layers, Megaphone } from 'lucide-react';
 import { formatMoney } from '../../utils/money';
 
 const TABS = [
     { id: 'business', label: 'Business', icon: Banknote },
+    // Every account, including admins: only a super admin can change admin roles.
+    { id: 'accounts', label: 'Accounts', icon: UserCog },
+    { id: 'content', label: 'Content', icon: Layers },
+    { id: 'announcements', label: 'Announcements', icon: Megaphone },
     { id: 'analytics', label: 'Analytics', icon: BarChart3 },
     { id: 'fraud', label: 'Fraud', icon: ShieldAlert },
     { id: 'disputes', label: 'Disputes', icon: Gavel },
@@ -239,7 +247,7 @@ export default function SuperAdminDashboard({ user }) {
                 </header>
 
                 <section aria-label="Platform summary" className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                    <Kpi onClick={() => setTab('providers')} icon={Users} label="Total Users" value={(stats.totalUsers ?? 0).toLocaleString()}
+                    <Kpi onClick={() => setTab('accounts')} icon={Users} label="Total Users" value={(stats.totalUsers ?? 0).toLocaleString()}
                          sub={`${stats.providers ?? 0} providers · ${stats.customers ?? 0} customers`} />
                     <Kpi onClick={() => setTab('business')} icon={Banknote} label="Gross Revenue" value={`${formatMoney(stats.revenue ?? 0)}`}
                          sub={`${stats.closedDeals ?? 0} closed deals`} tone="text-success" />
@@ -250,7 +258,7 @@ export default function SuperAdminDashboard({ user }) {
                          tone={stats.disputes > 0 ? 'text-amber-400' : 'text-muted'} />
                 </section>
 
-                <nav aria-label="Console sections" className="flex gap-2 overflow-x-auto pb-1">
+                <nav aria-label="Console sections" className="flex gap-2 overflow-x-auto md:overflow-visible md:flex-wrap pb-1 [scrollbar-width:none]">
                     {TABS.map(({ id, label, icon: Icon }) => {
                         const active = tab === id;
                         const badge = id === 'disputes' ? disputes.length
@@ -261,7 +269,7 @@ export default function SuperAdminDashboard({ user }) {
                                 key={id}
                                 onClick={() => setTab(id)}
                                 aria-current={active ? 'page' : undefined}
-                                className={`px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-widest whitespace-nowrap flex items-center gap-2 transition-all border ${
+                                className={`shrink-0 px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-widest whitespace-nowrap flex items-center gap-2 transition-all border ${
                                     active
                                         ? 'bg-indigo-600 text-white border-indigo-500 shadow-lg shadow-indigo-500/20'
                                         : 'bg-fg/5 text-muted border-border hover:bg-fg/10 hover:text-fg'
@@ -288,6 +296,9 @@ export default function SuperAdminDashboard({ user }) {
                         </div>
                     )}
                     {tab === 'business' && <BusinessOverview />}
+                    {tab === 'accounts' && <UserManagement />}
+                    {tab === 'content' && <ContentModeration />}
+                    {tab === 'announcements' && <Announcements />}
                     {tab === 'fraud' && <FraudDetectionCenter risks={risks} onGovern={govern} busyId={busyId} />}
                     {tab === 'disputes' && <DisputeResolutionCenter disputes={disputes} onResolve={resolveDispute} busyId={busyId} />}
                     {tab === 'providers' && <ProviderGovernance providers={providers} onGovern={govern} busyId={busyId} />}

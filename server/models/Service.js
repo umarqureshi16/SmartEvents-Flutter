@@ -12,4 +12,7 @@ const serviceSchema = new mongoose.Schema({
     isAvailable: { type: Boolean, default: true }
 }, { timestamps: true });
 
+// Admins can hide it from public lists (see plugins/moderation.js).
+serviceSchema.plugin(require('./plugins/moderation'));
+
 module.exports = mongoose.model('Service', serviceSchema);

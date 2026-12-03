@@ -1,12 +1,15 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
 
+/** A side panel. Rendered at the document root so the floating navbar and chat button never cover it
+ *  (page transitions create a stacking context that would trap a fixed panel below them). */
 export default function Drawer({ isOpen, onClose, title, children }) {
-    return (
+    return createPortal(
         <AnimatePresence>
             {isOpen && (
-                <div className="fixed inset-0 z-50 overflow-hidden">
+                <div className="fixed inset-0 z-[1000] overflow-hidden">
                     <motion.div
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
@@ -33,6 +36,7 @@ export default function Drawer({ isOpen, onClose, title, children }) {
                     </motion.div>
                 </div>
             )}
-        </AnimatePresence>
+        </AnimatePresence>,
+        document.body,
     );
 }

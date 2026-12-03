@@ -99,7 +99,7 @@ export default function Settings({ user }) {
                     </div>
                     <div className="space-y-1 min-w-0">
                         <h2 className="text-xl font-bold truncate">{profile.name || 'Your name'}</h2>
-                        <p className="text-xs text-muted font-mono truncate">{profile.email}</p>
+                        <p className="text-xs text-muted font-mono truncate" title={profile.email}>{profile.email}</p>
                         <Badge tone="success">{user?.role}</Badge>
                     </div>
                 </div>

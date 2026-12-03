@@ -18,4 +18,7 @@ const eventSchema = new mongoose.Schema({
 // Compound index for fast filtering as requested
 eventSchema.index({ status: 1, date: 1, category: 1 });
 
+// Admins can hide it from public lists (see plugins/moderation.js).
+eventSchema.plugin(require('./plugins/moderation'));
+
 module.exports = mongoose.models.Event || mongoose.model('Event', eventSchema);

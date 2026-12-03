@@ -49,6 +49,7 @@ function DesignCard({ d, onChange, onDelete }) {
             <div className="p-4 space-y-3 flex-1 flex flex-col">
                 <label htmlFor={`t-${d._id}`} className="sr-only">Title</label>
                 <input id={`t-${d._id}`} value={edit.title} onChange={(e) => setEdit({ ...edit, title: e.target.value })} className={`${field} font-bold`} />
+                {d.hidden && <p className="text-[11px] font-bold text-rose-500">Hidden from the public by an admin{d.moderation?.reason ? `: ${d.moderation.reason}` : ''}</p>}
                 {d.summary && <p className="text-xs text-muted leading-relaxed">{d.summary}</p>}
                 {d.idea && <p className="text-[11px] text-muted"><span className="font-bold text-fg">Idea:</span> {d.idea}</p>}
                 <div className="flex gap-1" aria-label="Colour palette">{(d.palette || []).map((c) => <span key={c} title={c} className="w-6 h-6 rounded-full border border-border" style={{ background: c }} />)}</div>

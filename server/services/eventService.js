@@ -119,7 +119,7 @@ class EventService {
     }
 
     async getOrganizerEvents(organizerId) {
-        return await Event.find({ createdBy: organizerId }).sort({ createdAt: -1 });
+        return await Event.find({ createdBy: organizerId }).setOptions({ withHidden: true }).sort({ createdAt: -1 });
     }
 }
 

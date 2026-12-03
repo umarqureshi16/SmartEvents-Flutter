@@ -24,6 +24,7 @@ class BookingService {
         if (eventId) {
             const event = await Event.findById(eventId);
             if (!event) throw new NotFoundError('Event not found.');
+            if (event.hidden) throw new ForbiddenError('This listing is not available for booking.');
             vendorId = event.createdBy;
             if (!eventDetails) {
                 eventDetails = {
