@@ -74,7 +74,7 @@ export default function CropDialog({ layer, onApply, onCopy, onClose }) {
                                 className="absolute border-2 border-white cursor-move"
                                 style={{ left: box.x, top: box.y, width: box.w, height: box.h, boxShadow: '0 0 0 9999px rgba(0,0,0,0.55)' }}
                             >
-                                <span onPointerDown={start('resize')} className="absolute -right-2 -bottom-2 w-5 h-5 rounded-full bg-white border-2 border-brand cursor-se-resize" aria-hidden="true" />
+                                <span onPointerDown={start('resize')} className="absolute -right-2 -bottom-2 w-5 h-5 rounded-full bg-brand border-2 border-white shadow cursor-se-resize" aria-hidden="true" />
                             </div>
                         </>
                     )}
