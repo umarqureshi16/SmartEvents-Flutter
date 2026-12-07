@@ -14,7 +14,7 @@ const env = require('../config/env');
 const User = require('../models/User');
 const { complete } = require('./groqClient');
 const { cultureFor } = require('../config/regions');
-const { openverse, proxied } = require('./designLab');
+const { openverse, wikimedia, proxied } = require('./designLab');
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const clean = (s, n) => String(s || '').replace(/[^\p{L}\p{N}\s',&.-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -136,7 +136,17 @@ async function picturesFor(query) {
                 if (!seen.has(pic.id)) { seen.add(pic.id); list.push(pic); }
             }
         }
-        unavailable = !list.length && results.every((r) => r.status === 'rejected');
+        if (!list.length) {
+            // Openverse refused (it often does from cloud hosts) or had nothing: Wikimedia Commons.
+            const wm = await Promise.allSettled(broader(query).map((q) => wikimedia(q, { timeoutMs: PICTURE_WAIT_MS })));
+            for (const r of wm) {
+                for (const pic of r.status === 'fulfilled' ? r.value : []) {
+                    if (!seen.has(pic.id)) { seen.add(pic.id); list.push(pic); }
+                }
+            }
+            if (list.length) from = 'wikimedia';
+            unavailable = !list.length && [...results, ...wm].every((r) => r.status === 'rejected');
+        }
     }
     return {
         from,

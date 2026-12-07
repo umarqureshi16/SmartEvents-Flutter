@@ -124,7 +124,7 @@ export default function DesignKitPanel({ initial, PictureCard, pinned, onPin, on
                         <p className="text-[10px] text-muted leading-snug">
                             {kit.pictureSource === 'google'
                                 ? 'Pictures come from Google Images and belong to their owners: use them as reference while you design, and do not publish them as your own work.'
-                                : 'Pictures are openly licensed photos from Openverse; each shows its creator and licence. Credit them if you publish a design built from them.'}
+                                : 'Pictures are openly licensed photos from Openverse and Wikimedia Commons; each links to its creator and licence. Credit them if you publish a design built from them.'}
                             {kit.source === 'template' && ' (The AI was unavailable, so a standard set of pieces is shown.)'}
                         </p>
                     </>

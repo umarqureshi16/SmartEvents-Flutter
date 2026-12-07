@@ -78,12 +78,52 @@ async function openverse(query, page = 1, { timeoutMs = 15000 } = {}) {
     return results;
 }
 
+/**
+ * Photos from Wikimedia Commons: the second source, for when Openverse is slow
+ * or refuses (it often does from cloud hosts). No key needed. Wikimedia only
+ * serves thumbnails in standard widths, so pictures come at 500px.
+ */
+async function wikimedia(query, { timeoutMs = 9000 } = {}) {
+    const key = `wm|${query}`;
+    const hit = cache.get(key);
+    if (hit && Date.now() - hit.at < CACHE_MS) return hit.results;
+    const url = `https://api.wikimedia.org/core/v1/commons/search/page?q=${encodeURIComponent(`${query} filetype:bitmap`)}&limit=20`;
+    const res = await fetch(url, { headers: { 'User-Agent': 'SmartEvents-DesignLab/1.0' }, signal: AbortSignal.timeout(timeoutMs) });
+    if (!res.ok) throw new Error(`Wikimedia ${res.status}`);
+    const data = await res.json();
+    const results = (data.pages || [])
+        .filter((p) => p.thumbnail?.url && /\.(jpe?g|png|webp)$/i.test(p.key || ''))
+        .map((p) => {
+            const src = p.thumbnail.url.split('?')[0].replace(/\/\d+px-/, '/500px-');
+            const page = `https://commons.wikimedia.org/wiki/${encodeURIComponent(p.key)}`;
+            return {
+                id: `wm-${p.id}`,
+                title: String(p.title || p.key).replace(/^File:/, '').replace(/\.[a-z]+$/i, '').replace(/_/g, ' ').slice(0, 200),
+                creator: 'Wikimedia Commons',
+                license: 'Licence on Wikimedia Commons',
+                licenseUrl: page,
+                source: 'wikimedia',
+                landing: page,
+                thumbSrc: src,
+                fullSrc: src,
+            };
+        });
+    if (cache.size > 300) cache.delete(cache.keys().next().value);
+    cache.set(key, { at: Date.now(), results });
+    return results;
+}
+
 /** Inspiration pictures for an event, mixing several searches. */
 async function inspiration(userId, { eventType, theme, q, page = 1 } = {}) {
     if (process.env.NODE_ENV === 'test') return { queries: [], results: [] };
     const user = await User.findById(userId).select('locale').lean();
     const queries = queriesFor({ eventType, theme, q, locale: user?.locale });
-    const lists = await Promise.all(queries.map((x) => openverse(x, Math.max(1, Math.min(Number(page) || 1, 10))).catch(() => [])));
+    const p = Math.max(1, Math.min(Number(page) || 1, 10));
+    let lists = await Promise.all(queries.map((x) => openverse(x, p, { timeoutMs: 9000 }).catch(() => [])));
+    // Openverse refused or found nothing: Wikimedia Commons instead (first page only).
+    if (lists.every((l) => !l.length) && p === 1) {
+        lists = await Promise.all(queries.map((x) => wikimedia(x).catch(() => [])));
+    }
     // Interleave so each search contributes, then drop repeats.
     const seen = new Set();
     const results = [];
@@ -239,4 +279,4 @@ async function previewOf(kind, id, userId) {
     return { data: b.preview.data.buffer ? Buffer.from(b.preview.data.buffer) : b.preview.data, mime: b.preview.mime };
 }
 
-module.exports = { inspiration, queriesFor, proxyImage, sign, openverse, proxied, privateAddress, getBoard, saveBoard, savePreview, previewOf };
+module.exports = { inspiration, queriesFor, proxyImage, sign, openverse, wikimedia, proxied, privateAddress, getBoard, saveBoard, savePreview, previewOf };
