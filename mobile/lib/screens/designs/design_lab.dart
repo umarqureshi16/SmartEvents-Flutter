@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api_client.dart';
@@ -16,6 +17,7 @@ import '../../core/theme.dart';
 import '../../models/models.dart' show idOf;
 import '../../state/app_state.dart';
 import '../../widgets/common.dart';
+import 'lab_render.dart';
 
 Map<String, dynamic> _m(dynamic v) => v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
 List<Map<String, dynamic>> _l(dynamic v) => v is List ? v.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList() : [];
@@ -555,28 +557,15 @@ class _DesignLabScreenState extends State<DesignLabScreen> with SingleTickerProv
       context: context,
       builder: (d) => AlertDialog(
         title: const Text('Add text'),
-        content: TextField(controller: c, autofocus: true, maxLength: 200, decoration: const InputDecoration(hintText: 'Ayesha & Bilal')),
+        content: TextField(controller: c, autofocus: true, maxLength: 500, minLines: 1, maxLines: 5, decoration: const InputDecoration(hintText: 'Ayesha & Bilal')),
         actions: [TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(d, c.text.trim()), child: const Text('Add'))],
       ),
     );
     if (t == null || t.isEmpty) return;
-    _add({'type': 'text', 'name': t.substring(0, math.min(24, t.length)), 'text': t, 'fontSize': 96, 'fontFamily': 'Georgia', 'fill': '#1f2a44', 'align': 'center', 'width': 900, 'height': 125});
+    _add({'type': 'text', 'name': t.substring(0, math.min(24, t.length)), 'text': t, 'fontSize': 96, 'fontFamily': 'Montserrat', 'fill': '#1f2a44', 'align': 'center', 'width': 900, 'height': 125});
   }
 
-  void _addShape(String type) => _add({
-        'type': type,
-        'name': titleCase(type),
-        'width': type == 'line' ? 600 : 420,
-        'height': type == 'line' ? 20 : (type == 'rect' ? 280 : 420),
-        'fill': type == 'line' ? null : '#c9a227',
-        'stroke': type == 'line' ? '#c9a227' : null,
-        'strokeWidth': type == 'line' ? 8 : 0,
-        'cornerRadius': type == 'rect' ? 24 : 0,
-      });
-
   Map<String, dynamic>? get _sel => _layers.where((l) => '${l['id']}' == _selected).firstOrNull;
-
-  void _update(String key, dynamic value) => _commit(() => _sel?[key] = value);
 
   Future<void> _save() async {
     setState(() => _saving = true);
@@ -856,21 +845,151 @@ class _DesignLabScreenState extends State<DesignLabScreen> with SingleTickerProv
       ? const EmptyState(icon: Icons.push_pin_outlined, title: 'Nothing pinned yet', message: 'Pin pictures you like under Ideas to keep them with this board.')
       : _pictureGrid(_pins);
 
+  // ---- drawing, shapes, pictures
+
+  /// The new layer for a shape, as the website makes it.
+  Map<String, dynamic> _shapeLayer(String shape) {
+    const names = {'triangle': 'Triangle', 'diamond': 'Diamond', 'pentagon': 'Pentagon', 'hexagon': 'Hexagon', 'heart': 'Heart', 'bubble': 'Speech bubble', 'chevron': 'Chevron'};
+    final base = <String, dynamic>{'fill': '#d4af37', 'stroke': '#7a1f2b', 'strokeWidth': 0};
+    final m = switch (shape) {
+      'rect' => {'type': 'rect', 'name': 'Rectangle', 'width': 420, 'height': 260, 'cornerRadius': 0},
+      'rounded' => {'type': 'rect', 'name': 'Panel', 'width': 420, 'height': 260, 'cornerRadius': 40},
+      'frame' => {'type': 'rect', 'name': 'Frame', 'width': 600, 'height': 420, 'fill': '', 'stroke': '#d4af37', 'strokeWidth': 14, 'cornerRadius': 8},
+      'arch' => {'type': 'arch', 'name': 'Arch', 'width': 360, 'height': 520, 'fill': '#7a1f2b'},
+      'ellipse' => {'type': 'ellipse', 'name': 'Circle', 'width': 300, 'height': 300, 'fill': '#f4a6c0'},
+      'star' => {'type': 'star', 'name': 'Star', 'width': 260, 'height': 260, 'fill': '#f2c94c', 'starPoints': 5},
+      'line' => {'type': 'line', 'name': 'Line', 'width': 500, 'height': 1, 'stroke': '#1f2a44', 'strokeWidth': 8, 'points': [0, 0, 500, 0], 'fill': null},
+      'arrow' => {'type': 'arrow', 'name': 'Arrow', 'width': 500, 'height': 1, 'stroke': '#1f2a44', 'strokeWidth': 8, 'points': [0, 0, 500, 0], 'headEnd': true, 'fill': null},
+      _ => {'type': 'poly', 'shape': shape, 'name': names[shape] ?? 'Shape', 'width': 300, 'height': 300, 'fill': shape == 'heart' ? '#c0392b' : '#2e5aac'},
+    };
+    return {...base, ...m};
+  }
+
+  void _addShape(String shape) => _add(_shapeLayer(shape));
+
+  static const _shapeMenu = [
+    ('rect', 'Rectangle', Icons.crop_square_rounded),
+    ('rounded', 'Rounded panel', Icons.rounded_corner_rounded),
+    ('ellipse', 'Circle', Icons.circle_outlined),
+    ('triangle', 'Triangle', Icons.change_history_rounded),
+    ('diamond', 'Diamond', Icons.diamond_outlined),
+    ('pentagon', 'Pentagon', Icons.pentagon_outlined),
+    ('hexagon', 'Hexagon', Icons.hexagon_outlined),
+    ('star', 'Star', Icons.star_outline_rounded),
+    ('heart', 'Heart', Icons.favorite_border_rounded),
+    ('bubble', 'Speech bubble', Icons.chat_bubble_outline_rounded),
+    ('chevron', 'Chevron', Icons.double_arrow_rounded),
+    ('arch', 'Arch', Icons.door_front_door_outlined),
+    ('frame', 'Frame (outline only)', Icons.crop_free_rounded),
+    ('line', 'Line', Icons.horizontal_rule_rounded),
+    ('arrow', 'Arrow', Icons.north_east_rounded),
+  ];
+
+  // Freehand drawing: on while the Draw tool is picked.
+  bool _drawing = false;
+  String _brush = 'pen';
+  double _brushSize = 8;
+  double _eraserSize = 40;
+  String _brushColor = '#1f2a44';
+  List<double>? _stroke;
+  bool _uploading = false;
+
+  void _strokeStart(Offset p, double k) => setState(() => _stroke = [p.dx / k, p.dy / k]);
+
+  void _strokeMove(Offset p, double k) {
+    final s = _stroke;
+    if (s == null) return;
+    final x = p.dx / k, y = p.dy / k;
+    if ((Offset(x, y) - Offset(s[s.length - 2], s[s.length - 1])).distance < 2 / k) return;
+    setState(() => _stroke = [...s, (x * 10).roundToDouble() / 10, (y * 10).roundToDouble() / 10]);
+  }
+
+  void _strokeEnd() {
+    var pts = _stroke;
+    setState(() => _stroke = null);
+    if (pts == null) return;
+    if (pts.length == 2) pts = [...pts, pts[0] + 0.5, pts[1]];
+    final xs = [for (var i = 0; i < pts.length; i += 2) pts[i]];
+    final ys = [for (var i = 1; i < pts.length; i += 2) pts[i]];
+    final x0 = xs.reduce(math.min), y0 = ys.reduce(math.min);
+    final eraser = _brush == 'eraser';
+    final l = <String, dynamic>{
+      'id': _uid(), 'type': 'draw', 'brush': _brush, 'name': eraser ? 'Eraser' : '${labBrushes[_brush]!.label} drawing',
+      'stroke': _brushColor, 'strokeWidth': eraser ? _eraserSize : _brushSize,
+      'points': [for (var i = 0; i < pts.length; i++) ((pts[i] - (i.isEven ? x0 : y0)) * 10).roundToDouble() / 10],
+      'x': x0, 'y': y0, 'width': math.max(1, xs.reduce(math.max) - x0), 'height': math.max(1, ys.reduce(math.max) - y0),
+      'rotation': 0, 'opacity': 1, 'visible': true, 'locked': false,
+    };
+    if (_layers.length >= 400) return showMessage(context, 'A canvas holds up to 400 layers.', error: true);
+    _commit(() => _layers.add(l));
+  }
+
+  /// Your own picture from the phone, uploaded to this board, then placed.
+  Future<void> _uploadPicture() async {
+    final XFile? file;
+    try {
+      file = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1800, maxHeight: 1800, imageQuality: 88);
+    } catch (e) {
+      if (mounted) showMessage(context, 'Could not open your pictures.', error: true);
+      return;
+    }
+    if (file == null) return;
+    setState(() => _uploading = true);
+    try {
+      final bytes = await file.readAsBytes();
+      final name = file.name.toLowerCase();
+      final mime = name.endsWith('.png') ? 'image/png' : name.endsWith('.webp') ? 'image/webp' : name.endsWith('.gif') ? 'image/gif' : 'image/jpeg';
+      final codec = await ui.instantiateImageCodec(bytes);
+      final frame = (await codec.getNextFrame()).image;
+      final r = await Api.instance.post('$_base/uploads', {'dataUrl': 'data:$mime;base64,${base64Encode(bytes)}'});
+      final w = math.min(frame.width.toDouble(), _w * 0.5);
+      final title = file.name.replaceAll(RegExp(r'\.[^.]+$'), '');
+      _add({'type': 'image', 'name': title.isEmpty ? 'My picture' : title.substring(0, math.min(40, title.length)), 'src': _m(r['data'])['src'], 'width': w, 'height': (frame.height / frame.width * w).roundToDouble()});
+    } catch (e) {
+      if (mounted) showMessage(context, Api.messageOf(e), error: true);
+    } finally {
+      if (mounted) setState(() => _uploading = false);
+    }
+  }
+
   Widget _canvasView() {
     final p = AppPalette.of(context);
     final sel = _sel;
+    final bg = hexColor('${_doc['background']}') ?? Colors.white;
     return Column(children: [
       // Toolbar
       SizedBox(
         height: 52,
         child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6), children: [
+          FilterChip(
+            avatar: const Icon(Icons.draw_rounded, size: 18),
+            label: const Text('Draw'),
+            selected: _drawing,
+            onSelected: (v) => setState(() {
+              _drawing = v;
+              if (v) _selected = null;
+            }),
+          ),
+          const SizedBox(width: 6),
           ActionChip(avatar: const Icon(Icons.title_rounded, size: 18), label: const Text('Text'), onPressed: _addText),
           const SizedBox(width: 6),
-          for (final (t, icon) in const [('rect', Icons.crop_square_rounded), ('ellipse', Icons.circle_outlined), ('line', Icons.horizontal_rule_rounded)]) ...[
-            ActionChip(avatar: Icon(icon, size: 18), label: Text(titleCase(t == 'rect' ? 'panel' : t == 'ellipse' ? 'circle' : t)), onPressed: () => _addShape(t)),
-            const SizedBox(width: 6),
-          ],
-          ActionChip(avatar: const Icon(Icons.format_color_fill_rounded, size: 18), label: const Text('Background'), onPressed: () => _pickColor('#background')),
+          PopupMenuButton<String>(
+            tooltip: 'Add a shape',
+            onSelected: _addShape,
+            itemBuilder: (_) => [for (final (k, label, icon) in _shapeMenu) PopupMenuItem(value: k, child: Row(children: [Icon(icon, size: 20), const SizedBox(width: 10), Text(label)]))],
+            child: const Chip(avatar: Icon(Icons.category_rounded, size: 18), label: Text('Shapes')),
+          ),
+          const SizedBox(width: 6),
+          ActionChip(
+            avatar: _uploading ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.add_photo_alternate_rounded, size: 18),
+            label: const Text('My picture'),
+            onPressed: _uploading ? null : _uploadPicture,
+          ),
+          const SizedBox(width: 6),
+          ActionChip(avatar: const Icon(Icons.format_color_fill_rounded, size: 18), label: const Text('Background'), onPressed: () async {
+            final c = await _chooseColor('Background', '${_doc['background']}');
+            if (c != null && c.isNotEmpty) _commit(() => _doc['background'] = c);
+          }),
           const SizedBox(width: 6),
           PopupMenuButton<String>(
             tooltip: 'Canvas size',
@@ -885,6 +1004,7 @@ class _DesignLabScreenState extends State<DesignLabScreen> with SingleTickerProv
           ),
         ]),
       ),
+      if (_drawing) _brushBar(),
       // Artboard
       Expanded(
         child: Container(
@@ -893,16 +1013,28 @@ class _DesignLabScreenState extends State<DesignLabScreen> with SingleTickerProv
           padding: const EdgeInsets.all(12),
           child: LayoutBuilder(builder: (context, box) {
             final k = math.min(box.maxWidth / _w, box.maxHeight / _h);
+            final stroke = _stroke;
             return GestureDetector(
-              onTap: () => setState(() => _selected = null),
+              onTap: _drawing ? null : () => setState(() => _selected = null),
+              onPanStart: _drawing ? (d) => _strokeStart(d.localPosition, k) : null,
+              onPanUpdate: _drawing ? (d) => _strokeMove(d.localPosition, k) : null,
+              onPanEnd: _drawing ? (_) => _strokeEnd() : null,
               child: RepaintBoundary(
                 key: _canvasKey,
                 child: Container(
                   width: _w * k,
                   height: _h * k,
-                  decoration: BoxDecoration(color: hexColor('${_doc['background']}') ?? Colors.white, boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 12)]),
+                  decoration: BoxDecoration(color: bg, boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 12)]),
                   child: Stack(clipBehavior: Clip.hardEdge, children: [
-                    for (final l in _layers.where((l) => l['visible'] != false)) _layerWidget(l, k),
+                    for (final l in _layers.where((l) => l['visible'] != false)) _layerWidget(l, k, bg),
+                    if (stroke != null)
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: CustomPaint(
+                            painter: LabShapePainter({'type': 'draw', 'brush': _brush, 'stroke': _brushColor, 'strokeWidth': _brush == 'eraser' ? _eraserSize : _brushSize, 'points': stroke}, k, bg),
+                          ),
+                        ),
+                      ),
                   ]),
                 ),
               ),
@@ -911,15 +1043,23 @@ class _DesignLabScreenState extends State<DesignLabScreen> with SingleTickerProv
         ),
       ),
       // Selected layer controls
-      if (sel != null)
+      if (sel != null && !_drawing)
         Container(
           color: Theme.of(context).colorScheme.surface,
           padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Row(children: [
               Expanded(child: Text('${sel['name'] ?? titleCase('${sel['type']}')}', style: const TextStyle(fontWeight: FontWeight.w800), overflow: TextOverflow.ellipsis)),
-              if (sel['type'] != 'image') IconButton(tooltip: 'Colour', onPressed: () => _pickColor(sel['type'] == 'line' ? 'stroke' : 'fill'), icon: const Icon(Icons.palette_rounded)),
-              if (sel['type'] == 'text') IconButton(tooltip: 'Edit text', onPressed: _editText, icon: const Icon(Icons.edit_rounded)),
+              IconButton(tooltip: 'Style', onPressed: _styleSheet, icon: const Icon(Icons.tune_rounded)),
+              if (sel['type'] == 'text' && !labIsSticker(sel)) IconButton(tooltip: 'Edit text', onPressed: _editText, icon: const Icon(Icons.edit_rounded)),
+              IconButton(tooltip: 'Duplicate', onPressed: () {
+                final copy = Map<String, dynamic>.from(jsonDecode(jsonEncode(sel)) as Map)
+                  ..['id'] = _uid()
+                  ..['x'] = ((sel['x'] as num?) ?? 0) + 40
+                  ..['y'] = ((sel['y'] as num?) ?? 0) + 40;
+                _commit(() => _layers.add(copy));
+                setState(() => _selected = '${copy['id']}');
+              }, icon: const Icon(Icons.copy_rounded)),
               IconButton(tooltip: 'Bring forward', onPressed: () => _commit(() {
                 final i = _layers.indexOf(sel);
                 if (i < _layers.length - 1) _layers.insert(i + 1, _layers.removeAt(i));
@@ -933,15 +1073,13 @@ class _DesignLabScreenState extends State<DesignLabScreen> with SingleTickerProv
               const SizedBox(width: 56, child: Text('Size', style: TextStyle(fontSize: 12))),
               Expanded(
                 child: Slider(
-                  value: (((sel['width'] as num?) ?? 300) / _w).clamp(0.03, 1.5).toDouble(),
-                  min: 0.03,
+                  value: (((sel['width'] as num?) ?? 300) / _w).clamp(0.01, 1.5).toDouble(),
+                  min: 0.01,
                   max: 1.5,
                   onChanged: (v) => setState(() {
-                    final oldW = ((sel['width'] as num?) ?? 300).toDouble();
-                    final ratio = ((sel['height'] as num?) ?? 200) / oldW;
-                    sel['width'] = v * _w;
-                    sel['height'] = v * _w * ratio;
-                    if (sel['type'] == 'text') sel['fontSize'] = (sel['height'] as num) / 1.3;
+                    final oldW = math.max(1.0, ((sel['width'] as num?) ?? 300).toDouble());
+                    final f = v * _w / oldW;
+                    _scaleLayer(sel, f, f);
                     _dirty = true;
                   }),
                 ),
@@ -961,99 +1099,142 @@ class _DesignLabScreenState extends State<DesignLabScreen> with SingleTickerProv
                 ),
               ),
             ]),
-            Row(children: [
-              const SizedBox(width: 56, child: Text('Opacity', style: TextStyle(fontSize: 12))),
-              Expanded(
-                child: Slider(
-                  value: (((sel['opacity'] as num?) ?? 1).toDouble()).clamp(0.1, 1),
-                  min: 0.1,
-                  max: 1,
-                  onChanged: (v) => setState(() {
-                    sel['opacity'] = v;
-                    _dirty = true;
-                  }),
-                ),
-              ),
-            ]),
           ]),
         ),
     ]);
   }
 
-  Widget _layerWidget(Map<String, dynamic> l, double k) {
+  /// Resizes a layer: its box, and its points or font size with it.
+  void _scaleLayer(Map<String, dynamic> l, double fx, double fy) {
+    l['width'] = ((l['width'] as num?) ?? 300) * fx;
+    l['height'] = ((l['height'] as num?) ?? 200) * fy;
+    if (l['points'] is List && const {'draw', 'line', 'arrow'}.contains(l['type'])) {
+      final pts = (l['points'] as List).whereType<num>().toList();
+      l['points'] = [for (var i = 0; i < pts.length; i++) (pts[i] * (i.isEven ? fx : fy) * 10).roundToDouble() / 10];
+    }
+    if (l['type'] == 'text') l['fontSize'] = math.max(6, (((l['fontSize'] as num?) ?? 72) * fy).roundToDouble());
+  }
+
+  Widget _brushBar() {
+    final p = AppPalette.of(context);
+    const colours = ['#1f2a44', '#111111', '#7a1f2b', '#c0392b', '#e67e22', '#f2c94c', '#d4af37', '#0f7b4b', '#2e5aac', '#6a3d9a', '#f4a6c0', '#ffffff'];
+    final eraser = _brush == 'eraser';
+    return Container(
+      color: Theme.of(context).colorScheme.surface,
+      padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        SizedBox(
+          height: 40,
+          child: ListView(scrollDirection: Axis.horizontal, children: [
+            for (final e in labBrushes.entries) ...[
+              ChoiceChip(
+                label: Text(e.value.label),
+                selected: _brush == e.key,
+                onSelected: (_) => setState(() {
+                  _brush = e.key;
+                  if (e.key != 'eraser') _brushSize = e.value.size;
+                }),
+              ),
+              const SizedBox(width: 6),
+            ],
+          ]),
+        ),
+        Row(children: [
+          Text('Size', style: TextStyle(fontSize: 12, color: p.muted)),
+          Expanded(
+            child: Slider(
+              value: (eraser ? _eraserSize : _brushSize).clamp(1, eraser ? 300 : 120),
+              min: 1,
+              max: eraser ? 300 : 120,
+              onChanged: (v) => setState(() => eraser ? _eraserSize = v.roundToDouble() : _brushSize = v.roundToDouble()),
+            ),
+          ),
+          SizedBox(width: 30, child: Text('${(eraser ? _eraserSize : _brushSize).round()}', style: const TextStyle(fontSize: 12))),
+        ]),
+        if (!eraser)
+          SizedBox(
+            height: 30,
+            child: ListView(scrollDirection: Axis.horizontal, children: [
+              for (final c in colours)
+                GestureDetector(
+                  onTap: () => setState(() => _brushColor = c),
+                  child: Container(
+                    width: 26,
+                    height: 26,
+                    margin: const EdgeInsets.only(right: 6),
+                    decoration: BoxDecoration(
+                      color: hexColor(c),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: _brushColor == c ? Theme.of(context).colorScheme.primary : p.border, width: _brushColor == c ? 3 : 1),
+                    ),
+                  ),
+                ),
+              IconButton(
+                tooltip: 'Any colour',
+                visualDensity: VisualDensity.compact,
+                onPressed: () async {
+                  final c = await _chooseColor('Brush colour', _brushColor);
+                  if (c != null && c.isNotEmpty) setState(() => _brushColor = c);
+                },
+                icon: const Icon(Icons.palette_rounded, size: 20),
+              ),
+            ]),
+          )
+        else
+          Text('The eraser rubs out drawing and pictures. Each rub is a layer you can delete.', style: TextStyle(fontSize: 11, color: p.muted)),
+      ]),
+    );
+  }
+
+  Widget _layerWidget(Map<String, dynamic> l, double k, Color bg) {
     final x = ((l['x'] as num?) ?? 0) * k;
     final y = ((l['y'] as num?) ?? 0) * k;
     final w = ((l['width'] as num?) ?? 100) * k;
     final h = ((l['height'] as num?) ?? 100) * k;
     final selected = '${l['id']}' == _selected;
-    final fill = hexColor(l['fill'] as String?);
-    final stroke = hexColor(l['stroke'] as String?);
-    Widget child;
-    switch (l['type']) {
-      case 'image':
-        child = NetImage(Api.absolute('${l['src']}'), fit: BoxFit.fill, icon: Icons.image_outlined);
-      case 'text':
-        child = FittedBox(
-          fit: BoxFit.contain,
-          child: Text('${l['text'] ?? ''}',
-              textAlign: l['align'] == 'left' ? TextAlign.left : (l['align'] == 'right' ? TextAlign.right : TextAlign.center),
-              style: TextStyle(
-                color: fill ?? Colors.black,
-                fontSize: ((l['fontSize'] as num?) ?? 72).toDouble(),
-                fontFamily: '${l['fontFamily'] ?? ''}'.contains('Georgia') ? 'serif' : null,
-                fontWeight: '${l['fontStyle'] ?? ''}'.contains('bold') ? FontWeight.w800 : FontWeight.w500,
-                fontStyle: '${l['fontStyle'] ?? ''}'.contains('italic') ? FontStyle.italic : FontStyle.normal,
-              )),
-        );
-      case 'ellipse':
-        child = DecoratedBox(decoration: BoxDecoration(color: fill, shape: BoxShape.circle, border: stroke == null ? null : Border.all(color: stroke, width: ((l['strokeWidth'] as num?) ?? 0) * k)));
-      case 'line':
-        child = Center(child: Container(height: math.max(1, ((l['strokeWidth'] as num?) ?? 6) * k), decoration: BoxDecoration(color: stroke ?? fill ?? Colors.black, borderRadius: BorderRadius.circular(99))));
-      case 'arch':
-        child = DecoratedBox(decoration: BoxDecoration(color: fill, borderRadius: BorderRadius.vertical(top: Radius.circular(w / 2))));
-      case 'star':
-        child = Icon(Icons.star_rounded, color: fill, size: math.min(w, h));
-      default:
-        child = DecoratedBox(
-          decoration: BoxDecoration(
-            color: fill,
-            borderRadius: BorderRadius.circular(((l['cornerRadius'] as num?) ?? 0) * k),
-            border: stroke == null || ((l['strokeWidth'] as num?) ?? 0) == 0 ? null : Border.all(color: stroke, width: ((l['strokeWidth'] as num?) ?? 0) * k),
-          ),
-        );
-    }
-    return Positioned(
-      left: x,
-      top: y,
-      width: w,
-      height: h,
-      child: Transform.rotate(
-        angle: ((l['rotation'] as num?) ?? 0) * math.pi / 180,
-        child: Opacity(
-          opacity: (((l['opacity'] as num?) ?? 1).toDouble()).clamp(0, 1),
-          child: GestureDetector(
-            onTap: () => setState(() => _selected = '${l['id']}'),
-            onPanStart: l['locked'] == true
-                ? null
-                : (_) {
-                    _undo.add(jsonEncode(_doc));
-                    setState(() => _selected = '${l['id']}');
-                  },
-            onPanUpdate: l['locked'] == true
-                ? null
-                : (dt) => setState(() {
-                      l['x'] = ((l['x'] as num?) ?? 0) + dt.delta.dx / k;
-                      l['y'] = ((l['y'] as num?) ?? 0) + dt.delta.dy / k;
-                      _dirty = true;
-                    }),
-            child: Container(
-              foregroundDecoration: selected ? BoxDecoration(border: Border.all(color: const Color(0xFF6366F1), width: 2)) : null,
-              child: child,
-            ),
+    final type = l['type'];
+    final isText = type == 'text';
+    final pointy = const {'draw', 'line', 'arrow'}.contains(type);
+    // Lines and drawings paint past their box by half their thickness.
+    final pad = pointy ? math.max(((l['strokeWidth'] as num?) ?? 8) * k, 4.0) : 0.0;
+    Widget child = switch (type) {
+      'image' => LabPicture(layer: l, k: k),
+      'text' => labText(l, k),
+      _ => CustomPaint(painter: LabShapePainter(l, k, bg), size: Size(w, h)),
+    };
+    if (pointy) child = Padding(padding: EdgeInsets.all(pad), child: child);
+    if (l['flipX'] == true || l['flipY'] == true) child = Transform.flip(flipX: l['flipX'] == true, flipY: l['flipY'] == true, child: child);
+    final sticker = labIsSticker(l);
+    Widget body = Transform.rotate(
+      angle: ((l['rotation'] as num?) ?? 0) * math.pi / 180,
+      alignment: Alignment.topLeft,
+      child: Opacity(
+        opacity: (((l['opacity'] as num?) ?? 1).toDouble()).clamp(0, 1),
+        child: GestureDetector(
+          onTap: _drawing ? null : () => setState(() => _selected = '${l['id']}'),
+          onPanStart: l['locked'] == true || _drawing
+              ? null
+              : (_) {
+                  _undo.add(jsonEncode(_doc));
+                  setState(() => _selected = '${l['id']}');
+                },
+          onPanUpdate: l['locked'] == true || _drawing
+              ? null
+              : (dt) => setState(() {
+                    l['x'] = ((l['x'] as num?) ?? 0) + dt.delta.dx / k;
+                    l['y'] = ((l['y'] as num?) ?? 0) + dt.delta.dy / k;
+                    _dirty = true;
+                  }),
+          child: Container(
+            foregroundDecoration: selected ? BoxDecoration(border: Border.all(color: const Color(0xFF6366F1), width: 2)) : null,
+            child: child,
           ),
         ),
       ),
     );
+    if (l['brush'] == 'eraser' || _drawing) body = IgnorePointer(child: body);
+    if (isText) return Positioned(left: x, top: y, width: sticker ? null : w, child: body);
+    return Positioned(left: x - pad, top: y - pad, width: w + pad * 2, height: h + pad * 2, child: body);
   }
 
   Future<void> _editText() async {
@@ -1064,35 +1245,296 @@ class _DesignLabScreenState extends State<DesignLabScreen> with SingleTickerProv
       context: context,
       builder: (d) => AlertDialog(
         title: const Text('Edit text'),
-        content: TextField(controller: c, autofocus: true, maxLength: 200),
+        content: TextField(controller: c, autofocus: true, maxLength: 500, minLines: 1, maxLines: 5),
         actions: [TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(d, c.text.trim()), child: const Text('Save'))],
       ),
     );
-    if (t != null && t.isNotEmpty) _update('text', t);
+    if (t != null && t.isNotEmpty) {
+      _commit(() {
+        sel['text'] = t;
+        sel['name'] = t.substring(0, math.min(24, t.length));
+      });
+    }
   }
 
-  Future<void> _pickColor(String key) async {
-    const swatches = ['#f5efe6', '#ffffff', '#1f2a44', '#000000', '#c9a227', '#b8860b', '#e11d48', '#be185d', '#7c3aed', '#4f46e5', '#0ea5e9', '#046c4e', '#16a34a', '#f59e0b', '#ea580c', '#78350f'];
-    final picked = await showModalBottomSheet<String>(
+  /// Swatches, a hex code, and (for fills and outlines) no colour at all.
+  Future<String?> _chooseColor(String title, String? current, {bool allowNone = false}) async {
+    const swatches = ['#f5efe6', '#ffffff', '#1f2a44', '#000000', '#7a1f2b', '#c0392b', '#e67e22', '#f2c94c', '#d4af37', '#b8860b', '#0f7b4b', '#16a34a', '#2e5aac', '#0ea5e9', '#6a3d9a', '#7c3aed', '#f4a6c0', '#be185d', '#78350f', '#f5e6c8'];
+    final hex = TextEditingController(text: current ?? '');
+    return showModalBottomSheet<String>(
       context: context,
+      isScrollControlled: true,
       builder: (c) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Wrap(spacing: 12, runSpacing: 12, children: [
-            for (final s in swatches)
-              InkWell(
-                onTap: () => Navigator.pop(c, s),
-                child: Container(width: 44, height: 44, decoration: BoxDecoration(color: hexColor(s), shape: BoxShape.circle, border: Border.all(color: AppPalette.of(context).border))),
+          padding: EdgeInsets.fromLTRB(20, 16, 20, 20 + MediaQuery.viewInsetsOf(c).bottom),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+            const SizedBox(height: 12),
+            Wrap(spacing: 12, runSpacing: 12, children: [
+              if (allowNone)
+                InkWell(
+                  onTap: () => Navigator.pop(c, ''),
+                  child: Tooltip(message: 'No colour', child: Container(width: 44, height: 44, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: AppPalette.of(context).border)), child: const Icon(Icons.block_rounded))),
+                ),
+              for (final s in swatches)
+                InkWell(
+                  onTap: () => Navigator.pop(c, s),
+                  child: Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(color: hexColor(s), shape: BoxShape.circle, border: Border.all(color: current == s ? Theme.of(context).colorScheme.primary : AppPalette.of(context).border, width: current == s ? 3 : 1)),
+                  ),
+                ),
+            ]),
+            const SizedBox(height: 14),
+            Row(children: [
+              Expanded(child: TextField(controller: hex, decoration: const InputDecoration(labelText: 'Hex code', hintText: '#c9a227', isDense: true))),
+              const SizedBox(width: 8),
+              FilledButton(
+                onPressed: () {
+                  final v = hex.text.trim().toLowerCase();
+                  final full = v.startsWith('#') ? v : '#$v';
+                  if (!RegExp(r'^#[0-9a-f]{6}$').hasMatch(full)) return showMessage(c, 'Enter a colour like #c9a227.', error: true);
+                  Navigator.pop(c, full);
+                },
+                child: const Text('Use'),
               ),
+            ]),
           ]),
         ),
       ),
     );
-    if (picked == null) return;
-    if (key == '#background') {
-      _commit(() => _doc['background'] = picked);
-    } else {
-      _update(key, picked);
-    }
+  }
+
+  /// Everything that can be changed on the selected layer, like the website's
+  /// properties panel.
+  Future<void> _styleSheet() async {
+    final sel = _sel;
+    if (sel == null) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheet) => StatefulBuilder(builder: (sheet, setSheet) {
+        void set(String key, dynamic v) {
+          _commit(() => sel[key] = v);
+          setSheet(() {});
+        }
+
+        // Sliders change the layer live; the undo step is taken when one is touched.
+        void live(String key, dynamic v) {
+          setState(() {
+            sel[key] = v;
+            _dirty = true;
+          });
+          setSheet(() {});
+        }
+
+        Future<void> pick(String key, String title, {bool allowNone = false}) async {
+          final c = await _chooseColor(title, sel[key] as String?, allowNone: allowNone);
+          if (c != null) set(key, c);
+        }
+
+        Widget slider(String label, double value, double min, double max, void Function(double) onChanged, {int? divisions, String Function(double)? show}) => Row(children: [
+              SizedBox(width: 96, child: Text(label, style: const TextStyle(fontSize: 12))),
+              Expanded(child: Slider(value: value.clamp(min, max), min: min, max: max, divisions: divisions, onChangeStart: (_) => _undo.add(jsonEncode(_doc)), onChanged: onChanged)),
+              SizedBox(width: 44, child: Text(show?.call(value) ?? value.toStringAsFixed(value.abs() < 10 ? 1 : 0), style: const TextStyle(fontSize: 12), textAlign: TextAlign.right)),
+            ]);
+
+        Widget swatch(String label, String? value, VoidCallback onTap) => ListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              title: Text(label),
+              trailing: Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(color: hexColor(value), shape: BoxShape.circle, border: Border.all(color: AppPalette.of(context).border)),
+                child: hexColor(value) == null ? const Icon(Icons.block_rounded, size: 18) : null,
+              ),
+              onTap: onTap,
+            );
+
+        Widget head(String t) => Padding(padding: const EdgeInsets.only(top: 14, bottom: 2), child: Text(t.toUpperCase(), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 11, letterSpacing: 1.2)));
+
+        String styleOf({required bool bold, required bool italic}) => [if (italic) 'italic', if (bold) 'bold'].join(' ').isEmpty ? 'normal' : [if (italic) 'italic', if (bold) 'bold'].join(' ');
+        String decoOf({required bool under, required bool strike}) => [if (under) 'underline', if (strike) 'line-through'].join(' ');
+
+        final type = sel['type'];
+        final isText = type == 'text' && !labIsSticker(sel);
+        final stroky = const {'line', 'arrow', 'draw'}.contains(type);
+        final filled = !const {'image', 'line', 'arrow', 'draw'}.contains(type) && !labIsSticker(sel);
+        final style = '${sel['fontStyle'] ?? ''}';
+        final deco = '${sel['textDecoration'] ?? ''}';
+        final bold = style.contains('bold'), italic = style.contains('italic');
+        final under = deco.contains('underline'), strike = deco.contains('line-through');
+        final filters = Map<String, dynamic>.from((sel['filters'] as Map?) ?? {});
+        final shadow = sel['shadow'] is Map ? Map<String, dynamic>.from(sel['shadow'] as Map) : null;
+        void setFilter(String k, dynamic v) => live('filters', {...filters, k: v});
+        void setShadow(String k, dynamic v) => live('shadow', {...?shadow, k: v});
+        final fonts = labFontGroups.expand((g) => g.$2).toList();
+
+        return DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: 0.6,
+          maxChildSize: 0.92,
+          builder: (_, scroll) => ListView(controller: scroll, padding: const EdgeInsets.fromLTRB(20, 0, 20, 28), children: [
+            Text('${sel['name'] ?? 'Layer'}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+            if (isText) ...[
+              head('Text'),
+              DropdownButtonFormField<String>(
+                initialValue: fonts.contains(sel['fontFamily']) ? '${sel['fontFamily']}' : null,
+                decoration: const InputDecoration(labelText: 'Font', isDense: true),
+                isExpanded: true,
+                items: [
+                  for (final (group, list) in labFontGroups) ...[
+                    DropdownMenuItem<String>(enabled: false, value: '#$group', child: Text(group.toUpperCase(), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900))),
+                    for (final f in list) DropdownMenuItem<String>(value: f, child: Text(f, style: labFont(f, const TextStyle(fontSize: 16)))),
+                  ],
+                ],
+                onChanged: (v) {
+                  if (v != null && !v.startsWith('#')) set('fontFamily', v);
+                },
+              ),
+              const SizedBox(height: 6),
+              slider('Size', ((sel['fontSize'] as num?) ?? 72).toDouble(), 8, 400, (v) => live('fontSize', v.roundToDouble())),
+              Wrap(spacing: 6, children: [
+                FilterChip(tooltip: 'Bold', label: const Icon(Icons.format_bold_rounded, size: 18), selected: bold, onSelected: (on) => set('fontStyle', styleOf(bold: on, italic: italic))),
+                FilterChip(tooltip: 'Italic', label: const Icon(Icons.format_italic_rounded, size: 18), selected: italic, onSelected: (on) => set('fontStyle', styleOf(bold: bold, italic: on))),
+                FilterChip(tooltip: 'Underline', label: const Icon(Icons.format_underlined_rounded, size: 18), selected: under, onSelected: (on) => set('textDecoration', decoOf(under: on, strike: strike))),
+                FilterChip(tooltip: 'Strikethrough', label: const Icon(Icons.format_strikethrough_rounded, size: 18), selected: strike, onSelected: (on) => set('textDecoration', decoOf(under: under, strike: on))),
+              ]),
+              const SizedBox(height: 6),
+              SegmentedButton<String>(
+                segments: const [
+                  ButtonSegment(value: 'left', icon: Icon(Icons.format_align_left_rounded)),
+                  ButtonSegment(value: 'center', icon: Icon(Icons.format_align_center_rounded)),
+                  ButtonSegment(value: 'right', icon: Icon(Icons.format_align_right_rounded)),
+                  ButtonSegment(value: 'justify', icon: Icon(Icons.format_align_justify_rounded)),
+                ],
+                selected: {'${sel['align'] ?? 'left'}'},
+                onSelectionChanged: (s) => set('align', s.first),
+              ),
+              slider('Letter spacing', ((sel['letterSpacing'] as num?) ?? 0).toDouble(), -10, 60, (v) => live('letterSpacing', v.roundToDouble())),
+              slider('Line height', ((sel['lineHeight'] as num?) ?? 1.15).toDouble(), 0.7, 3, (v) => live('lineHeight', (v * 20).roundToDouble() / 20)),
+              Wrap(spacing: 6, children: [
+                ActionChip(label: const Text('UPPER'), onPressed: () => set('text', '${sel['text']}'.toUpperCase())),
+                ActionChip(label: const Text('lower'), onPressed: () => set('text', '${sel['text']}'.toLowerCase())),
+                ActionChip(label: const Text('Title Case'), onPressed: () => set('text', '${sel['text']}'.toLowerCase().replaceAllMapped(RegExp(r'(^|\s)\S'), (m) => m[0]!.toUpperCase()))),
+              ]),
+            ],
+            if (type == 'draw' && sel['brush'] != 'eraser') ...[
+              head('Brush'),
+              Wrap(spacing: 6, children: [
+                for (final e in labBrushes.entries.where((e) => e.key != 'eraser')) ChoiceChip(label: Text(e.value.label), selected: (sel['brush'] ?? 'pen') == e.key, onSelected: (_) => set('brush', e.key)),
+              ]),
+            ],
+            if (filled) ...[
+              head(isText ? 'Text colour' : 'Fill'),
+              swatch(isText ? 'Colour' : 'Fill colour', sel['fill'] as String?, () => pick('fill', isText ? 'Text colour' : 'Fill colour', allowNone: !isText)),
+              if (hexColor(sel['fill'] as String?) != null)
+                SwitchListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Gradient'),
+                  value: sel['fill2'] != null,
+                  onChanged: (on) {
+                    _commit(() {
+                      sel['fill2'] = on ? '#ffffff' : null;
+                      sel['gradient'] ??= 'down';
+                    });
+                    setSheet(() {});
+                  },
+                ),
+              if (sel['fill2'] != null) ...[
+                swatch('Second colour', sel['fill2'] as String?, () => pick('fill2', 'Second colour')),
+                SegmentedButton<String>(
+                  segments: const [ButtonSegment(value: 'down', label: Text('Down')), ButtonSegment(value: 'right', label: Text('Across')), ButtonSegment(value: 'diagonal', label: Text('Diagonal'))],
+                  selected: {'${sel['gradient'] ?? 'down'}'},
+                  onSelectionChanged: (s) => set('gradient', s.first),
+                ),
+              ],
+            ],
+            if (!labIsSticker(sel)) ...[
+              head(stroky ? 'Line' : 'Outline'),
+              swatch(stroky ? 'Colour' : 'Outline colour', sel['stroke'] as String?, () => pick('stroke', stroky ? 'Line colour' : 'Outline colour', allowNone: !stroky)),
+              slider(stroky ? 'Thickness' : 'Outline width', ((sel['strokeWidth'] as num?) ?? 0).toDouble(), stroky ? 1 : 0, isText ? 20 : 120, (v) => live('strokeWidth', v.roundToDouble())),
+              if (type != 'draw') SwitchListTile(dense: true, contentPadding: EdgeInsets.zero, title: const Text('Dashed'), value: sel['dash'] == true, onChanged: (v) => set('dash', v)),
+              if (type == 'arrow') ...[
+                SwitchListTile(dense: true, contentPadding: EdgeInsets.zero, title: const Text('Head at the start'), value: sel['headStart'] == true, onChanged: (v) => set('headStart', v)),
+                SwitchListTile(dense: true, contentPadding: EdgeInsets.zero, title: const Text('Head at the end'), value: sel['headEnd'] != false, onChanged: (v) => set('headEnd', v)),
+              ],
+            ],
+            if (type == 'rect' || type == 'image')
+              slider('Corner radius', ((sel['cornerRadius'] as num?) ?? 0).toDouble(), 0, math.max(1, math.min(((sel['width'] as num?) ?? 100).toDouble(), ((sel['height'] as num?) ?? 100).toDouble()) / 2), (v) => live('cornerRadius', v.roundToDouble())),
+            if (type == 'star') ...[
+              slider('Points', ((sel['starPoints'] as num?) ?? 5).toDouble(), 3, 16, (v) => live('starPoints', v.round()), divisions: 13),
+              slider('Inner size', ((sel['innerRatio'] as num?) ?? 0.45).toDouble(), 0.1, 0.95, (v) => live('innerRatio', (v * 20).roundToDouble() / 20), show: (v) => '${(v * 100).round()}%'),
+            ],
+            if (type == 'image') ...[
+              head('Picture'),
+              slider('Brightness', ((filters['brightness'] as num?) ?? 0).toDouble(), -0.6, 0.6, (v) => setFilter('brightness', (v * 50).roundToDouble() / 50)),
+              slider('Contrast', ((filters['contrast'] as num?) ?? 0).toDouble(), -60, 60, (v) => setFilter('contrast', v.roundToDouble())),
+              slider('Saturation', ((filters['saturation'] as num?) ?? 0).toDouble(), -2, 2, (v) => setFilter('saturation', (v * 20).roundToDouble() / 20)),
+              slider('Blur', ((filters['blur'] as num?) ?? 0).toDouble(), 0, 40, (v) => setFilter('blur', v.roundToDouble())),
+              SwitchListTile(dense: true, contentPadding: EdgeInsets.zero, title: const Text('Black and white'), value: filters['grayscale'] == true, onChanged: (v) => set('filters', {...filters, 'grayscale': v})),
+              SwitchListTile(dense: true, contentPadding: EdgeInsets.zero, title: const Text('Sepia'), value: filters['sepia'] == true, onChanged: (v) => set('filters', {...filters, 'sepia': v})),
+              if (sel['filters'] != null) TextButton(onPressed: () => set('filters', null), child: const Text('Reset adjustments')),
+              if (sel['crop'] != null) TextButton(onPressed: () => set('crop', null), child: const Text('Show the whole picture')),
+            ],
+            if (sel['brush'] != 'eraser') ...[
+              head('Effects'),
+              slider('Opacity', ((sel['opacity'] as num?) ?? 1).toDouble(), 0.05, 1, (v) => live('opacity', (v * 20).roundToDouble() / 20), show: (v) => '${(v * 100).round()}%'),
+              SwitchListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Shadow'),
+                value: shadow != null,
+                onChanged: (on) => set('shadow', on ? {'color': '#000000', 'blur': 20, 'x': 8, 'y': 8, 'opacity': 0.35} : null),
+              ),
+              if (shadow != null) ...[
+                swatch('Shadow colour', shadow['color'] as String?, () async {
+                  final c = await _chooseColor('Shadow colour', shadow['color'] as String?);
+                  if (c != null && c.isNotEmpty) set('shadow', {...shadow, 'color': c});
+                }),
+                slider('Blur', ((shadow['blur'] as num?) ?? 20).toDouble(), 0, 100, (v) => setShadow('blur', v.roundToDouble())),
+                slider('Move right', ((shadow['x'] as num?) ?? 8).toDouble(), -60, 60, (v) => setShadow('x', v.roundToDouble())),
+                slider('Move down', ((shadow['y'] as num?) ?? 8).toDouble(), -60, 60, (v) => setShadow('y', v.roundToDouble())),
+                slider('Strength', ((shadow['opacity'] as num?) ?? 0.35).toDouble(), 0.05, 1, (v) => setShadow('opacity', (v * 20).roundToDouble() / 20), show: (v) => '${(v * 100).round()}%'),
+              ],
+              Wrap(spacing: 6, children: [
+                FilterChip(avatar: const Icon(Icons.flip_rounded, size: 18), label: const Text('Flip across'), selected: sel['flipX'] == true, onSelected: (v) => set('flipX', v)),
+                FilterChip(avatar: const Icon(Icons.flip_rounded, size: 18), label: const Text('Flip upside down'), selected: sel['flipY'] == true, onSelected: (v) => set('flipY', v)),
+              ]),
+            ],
+            head('Line up on the canvas'),
+            Wrap(spacing: 6, children: [
+              for (final (k, label) in const [('left', 'Left'), ('hcenter', 'Centre'), ('right', 'Right'), ('top', 'Top'), ('vcenter', 'Middle'), ('bottom', 'Bottom')])
+                ActionChip(
+                  label: Text(label),
+                  onPressed: () {
+                    final w = ((sel['width'] as num?) ?? 0).toDouble(), h = ((sel['height'] as num?) ?? 0).toDouble();
+                    _commit(() {
+                      switch (k) {
+                        case 'left':
+                          sel['x'] = 0;
+                        case 'hcenter':
+                          sel['x'] = _w / 2 - w / 2;
+                        case 'right':
+                          sel['x'] = _w - w;
+                        case 'top':
+                          sel['y'] = 0;
+                        case 'vcenter':
+                          sel['y'] = _h / 2 - h / 2;
+                        case 'bottom':
+                          sel['y'] = _h - h;
+                      }
+                    });
+                  },
+                ),
+            ]),
+          ]),
+        );
+      }),
+    );
   }
 }
