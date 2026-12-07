@@ -57,7 +57,8 @@ class _HomeHeroState extends State<HomeHero> {
   Widget build(BuildContext context) {
     final u = widget.user;
     final role = u?.role ?? 'customer';
-    final first = (u?.name ?? '').split(' ').first;
+    // "Super Admin" would read "Welcome back, Super": the Super Admin gets the title.
+    final first = role == 'superadmin' ? 'Super Admin' : (u?.name ?? '').split(' ').first;
     final brand = Theme.of(context).colorScheme.primary;
 
     final (String line, _Action main, _Action second, List<_Action> quick) = switch (role) {

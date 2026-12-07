@@ -389,6 +389,7 @@ class _DesignLabScreenState extends State<DesignLabScreen> with SingleTickerProv
   final _idea = TextEditingController();
   Map<String, dynamic>? _kit;
   final Map<String, List<Map<String, dynamic>>> _kitPics = {};
+  final Set<String> _kitFailed = {}; // picture search did not answer: offer to try again
   bool _kitLoading = false;
 
   String get _base => '/designs/boards/${widget.kind}/${widget.id}';
@@ -459,6 +460,7 @@ class _DesignLabScreenState extends State<DesignLabScreen> with SingleTickerProv
       setState(() {
         _kit = kit;
         _kitPics.clear();
+        _kitFailed.clear();
       });
       for (final piece in _l(kit['pieces'])) {
         _loadKitPictures('${piece['query']}');
@@ -472,12 +474,29 @@ class _DesignLabScreenState extends State<DesignLabScreen> with SingleTickerProv
 
   /// Each piece's pictures load on their own, so the suggestions show at once.
   Future<void> _loadKitPictures(String q) async {
+    if (_kitPics.containsKey(q) || _kitFailed.contains(q)) {
+      setState(() {
+        _kitPics.remove(q);
+        _kitFailed.remove(q);
+      });
+    }
     List<Map<String, dynamic>> pics = [];
+    var failed = false;
     try {
-      final res = await Api.instance.get('/designs/kit/pictures', query: {'q': q});
-      pics = _l(_m(res['data'])['pictures']);
-    } catch (_) {}
-    if (mounted) setState(() => _kitPics[q] = pics);
+      final data = _m((await Api.instance.get('/designs/kit/pictures', query: {'q': q}))['data']);
+      pics = _l(data['pictures']);
+      failed = data['unavailable'] == true;
+    } catch (_) {
+      failed = true;
+    }
+    if (!mounted) return;
+    setState(() {
+      if (failed) {
+        _kitFailed.add(q);
+      } else {
+        _kitPics[q] = pics;
+      }
+    });
   }
 
   bool _pinned(Map<String, dynamic> r) => _pins.any((p) => p['id'] == r['id']);
@@ -666,13 +685,23 @@ class _DesignLabScreenState extends State<DesignLabScreen> with SingleTickerProv
           );
   }
 
-  Widget _kitPieceRow(List<Map<String, dynamic>>? pics) {
+  Widget _kitPieceRow(String q) {
     final p = AppPalette.of(context);
+    final pics = _kitPics[q];
+    if (_kitFailed.contains(q)) {
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 4, children: [
+          Text('The picture search is busy right now.', style: TextStyle(color: p.muted)),
+          TextButton.icon(onPressed: () => _loadKitPictures(q), icon: const Icon(Icons.refresh_rounded, size: 18), label: const Text('Try again')),
+        ]),
+      );
+    }
     if (pics == null) {
       return ListView(scrollDirection: Axis.horizontal, children: const [ShimmerBox(width: 160, height: 150, radius: 16), SizedBox(width: 10), ShimmerBox(width: 160, height: 150, radius: 16)]);
     }
     if (pics.isEmpty) {
-      return Align(alignment: Alignment.centerLeft, child: Text('No pictures found for this piece.', style: TextStyle(color: p.muted, fontStyle: FontStyle.italic)));
+      return Align(alignment: Alignment.centerLeft, child: Text('No pictures found for this piece. Try Ideas with other words.', style: TextStyle(color: p.muted, fontStyle: FontStyle.italic)));
     }
     return ListView.separated(
       scrollDirection: Axis.horizontal,
@@ -767,7 +796,7 @@ class _DesignLabScreenState extends State<DesignLabScreen> with SingleTickerProv
           Text('${piece['name']}'.toUpperCase(), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12, letterSpacing: 1)),
           Text('${piece['tip']}', style: TextStyle(fontSize: 12, color: p.muted)),
           const SizedBox(height: 8),
-          SizedBox(height: 150, child: _kitPieceRow(_kitPics['${piece['query']}'])),
+          SizedBox(height: 150, child: _kitPieceRow('${piece['query']}')),
         ],
         const SizedBox(height: 14),
         Text(
