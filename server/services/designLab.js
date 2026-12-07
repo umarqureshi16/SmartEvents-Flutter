@@ -14,6 +14,7 @@ const net = require('net');
 const mongoose = require('mongoose');
 const env = require('../config/env');
 const DesignBoard = require('../models/DesignBoard');
+const DesignUpload = require('../models/DesignUpload');
 const VendorDesign = require('../models/VendorDesign');
 const Booking = require('../models/Booking');
 const User = require('../models/User');
@@ -298,4 +299,25 @@ async function previewOf(kind, id, userId) {
     return { data: b.preview.data.buffer ? Buffer.from(b.preview.data.buffer) : b.preview.data, mime: b.preview.mime };
 }
 
-module.exports = { inspiration, queriesFor, proxyImage, sign, openverse, wikimedia, proxied, privateAddress, getBoard, saveBoard, savePreview, previewOf };
+const MAX_UPLOADS = 80;
+/** Keeps a picture the user uploaded for this board; returns the link to put on the canvas. */
+async function uploadPicture(kind, id, userId, dataUrl) {
+    const { key } = await resolve(kind, id, userId);
+    const m = /^data:(image\/(?:png|jpeg|webp|gif));base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl || ''));
+    if (!m) throw new BadRequestError('Upload a PNG, JPEG, WebP or GIF picture.');
+    const data = Buffer.from(m[2], 'base64');
+    if (data.length > 5 * 1024 * 1024) throw new BadRequestError('The picture is too large (max 5 MB).');
+    if (await DesignUpload.countDocuments({ board: key }) >= MAX_UPLOADS) throw new BadRequestError(`A board holds up to ${MAX_UPLOADS} uploaded pictures.`);
+    const _id = crypto.randomBytes(16).toString('hex');
+    await DesignUpload.create({ _id, board: key, owner: userId, mime: m[1], data, size: data.length });
+    return { src: `/api/v1/designs/uploads/${_id}` };
+}
+
+async function uploadedPicture(id) {
+    if (!/^[a-f0-9]{32}$/.test(String(id))) return null;
+    const u = await DesignUpload.findById(id).select('data mime').lean();
+    if (!u) return null;
+    return { data: u.data.buffer ? Buffer.from(u.data.buffer) : u.data, mime: u.mime };
+}
+
+module.exports = { uploadPicture, uploadedPicture, inspiration, queriesFor, proxyImage, sign, openverse, wikimedia, proxied, privateAddress, getBoard, saveBoard, savePreview, previewOf };

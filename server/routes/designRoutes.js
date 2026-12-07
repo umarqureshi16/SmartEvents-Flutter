@@ -41,6 +41,15 @@ router.get('/inspiration/image', async (req, res, next) => {
 router.get('/boards/:kind/:id', verifyToken, wrap((req) => lab.getBoard(req.params.kind, req.params.id, req.user.id)));
 router.put('/boards/:kind/:id', verifyToken, wrap((req) => lab.saveBoard(req.params.kind, req.params.id, req.user.id, req.body || {})));
 router.put('/boards/:kind/:id/preview', verifyToken, wrap((req) => lab.savePreview(req.params.kind, req.params.id, req.user.id, req.body?.dataUrl)));
+// Pictures people upload into a board. Shown by their long random link, so no token is needed.
+router.post('/boards/:kind/:id/uploads', verifyToken, wrap((req) => lab.uploadPicture(req.params.kind, req.params.id, req.user.id, req.body?.dataUrl), 201));
+router.get('/uploads/:uploadId', async (req, res, next) => {
+    try {
+        const img = await lab.uploadedPicture(req.params.uploadId);
+        if (!img) return res.status(404).json({ success: false, message: 'Picture not found.' });
+        res.set({ 'Cache-Control': 'public, max-age=31536000, immutable', 'Cross-Origin-Resource-Policy': 'cross-origin', 'X-Content-Type-Options': 'nosniff' }).type(img.mime).send(img.data);
+    } catch (err) { next(err); }
+});
 router.get('/boards/:kind/:id/preview', verifyToken, sendImage((req) => lab.previewOf(req.params.kind, req.params.id, req.user.id)));
 
 router.get('/:id/image', sendImage((req) => designs.imageOf(req.params.id, req.query.part)));

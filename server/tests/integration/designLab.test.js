@@ -84,3 +84,37 @@ describe('Design Lab', () => {
         );
     });
 });
+
+describe('Design Lab uploads', () => {
+    // A 1x1 PNG.
+    const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
+    it('keeps an uploaded picture and shows it by its link', async () => {
+        const v = await makeUser('provider');
+        const res = await api().post('/api/v1/designs/boards/user/me/uploads').set(auth(v.token)).send({ dataUrl: png });
+        expect(res.status).toBe(201);
+        expect(res.body.data.src).toMatch(/^\/api\/v1\/designs\/uploads\/[a-f0-9]{32}$/);
+
+        const img = await api().get(res.body.data.src);
+        expect(img.status).toBe(200);
+        expect(img.headers['content-type']).toMatch(/image\/png/);
+        expect(img.body.length).toBeGreaterThan(20);
+    });
+
+    it('refuses what is not a picture, other people\'s boards and unknown links', async () => {
+        const v = await makeUser('provider');
+        const bad = await api().post('/api/v1/designs/boards/user/me/uploads').set(auth(v.token)).send({ dataUrl: 'data:text/html;base64,PGI+aGk8L2I+' });
+        expect(bad.status).toBe(400);
+
+        const org = await makeUser('customer');
+        const stranger = await makeUser('customer');
+        const event = await makeEvent(v.id);
+        const id = (await api().post('/api/v1/bookings').set(auth(org.token)).send({ eventId: event._id, offerPrice: 400 })).body.data._id;
+        expect((await api().post(`/api/v1/designs/boards/booking/${id}/uploads`).set(auth(org.token)).send({ dataUrl: png })).status).toBe(201);
+        expect((await api().post(`/api/v1/designs/boards/booking/${id}/uploads`).set(auth(stranger.token)).send({ dataUrl: png })).status).toBe(403);
+        expect((await api().post('/api/v1/designs/boards/user/me/uploads').send({ dataUrl: png })).status).toBe(401);
+
+        expect((await api().get('/api/v1/designs/uploads/0123456789abcdef0123456789abcdef')).status).toBe(404);
+        expect((await api().get('/api/v1/designs/uploads/not-an-id')).status).toBe(404);
+    });
+});
