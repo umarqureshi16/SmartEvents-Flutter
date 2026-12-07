@@ -19,7 +19,17 @@ const vendorProfileSchema = new mongoose.Schema({
         description: { type: String },
         includes: [{ type: String }]
     }],
-    blockedDates: [{ type: Date }]
+    blockedDates: [{ type: Date }],
+    // Where the vendor works from and how far they travel, for live requests
+    // (organizers nearby asking for a price, like a ride request). Optional.
+    geo: {
+        type: { type: String, enum: ['Point'] },
+        coordinates: { type: [Number], default: undefined }, // [lng, lat]
+    },
+    geoLabel: { type: String, maxlength: 120 },
+    serviceRadiusKm: { type: Number, min: 1, max: 100, default: 25 },
 }, { timestamps: true });
+
+vendorProfileSchema.index({ geo: '2dsphere' }, { sparse: true });
 
 module.exports = mongoose.model('VendorProfile', vendorProfileSchema);

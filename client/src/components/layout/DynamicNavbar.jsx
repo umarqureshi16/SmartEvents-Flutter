@@ -67,6 +67,7 @@ const NAV_BY_ROLE = {
             label: 'Explore', path: '/events', icon: Compass,
             subOptions: [
                 { label: 'Events', desc: 'Browse and make an offer', path: '/events' },
+                { label: 'Live request', desc: 'Vendors nearby send you offers', path: '/live-requests' },
                 { label: 'Vendors', desc: 'Find a provider directly', path: '/vendors' },
             ],
         },
@@ -87,6 +88,7 @@ const NAV_BY_ROLE = {
             label: 'Leads', path: '/leads', icon: MessageSquare,
             subOptions: [
                 { label: 'Incoming offers', desc: 'Requests awaiting your response', path: '/leads' },
+                { label: 'Live requests nearby', desc: 'Organizers near you need a vendor now', path: '/live-requests' },
                 { label: 'Reviews', desc: 'Feedback across your events', path: '/reviews' },
             ],
         },

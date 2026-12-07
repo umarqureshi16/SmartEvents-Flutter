@@ -52,6 +52,10 @@ const schema = z.object({
     GEMINI_API_KEY: cleanKey,
     GOOGLE_CLIENT_ID: z.string().optional(),
     GOOGLE_CLIENT_SECRET: z.string().optional(),
+    // Google Programmable Search (image search) for the Design Studio's AI kit.
+    // Unset: the kit uses Openverse's openly licensed photos instead.
+    GOOGLE_CSE_KEY: cleanKey,
+    GOOGLE_CSE_ID: z.string().trim().optional(),
     SMTP_HOST: z.string().optional(),
     SMTP_PORT: z.coerce.number().optional(),
     SMTP_USER: z.string().optional(),

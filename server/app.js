@@ -162,6 +162,7 @@ app.get('/', (req, res) => {
     app.use('/api/v1/locale', require('./routes/localeRoutes'));
     app.use('/api/v1/services', require('./routes/serviceRoutes'));
     app.use('/api/v1/requests', require('./routes/requestRoutes'));
+    app.use('/api/v1/live-requests', require('./routes/liveRequestRoutes'));
     app.use('/api/v1/admin', require('./routes/adminRoutes'));
     app.use('/api/v1/ai', require('./routes/aiRoutes'));
     app.use('/api/v1/bookings', require('./routes/bookingRoutes'));

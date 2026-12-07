@@ -52,7 +52,8 @@ export const getMoney = () => state;
 /** Dollars (stored) -> the viewer's currency, rounded to a whole number. */
 export const fromBase = (usd) => Math.round((Number(usd) || 0) * state.rate);
 /** The viewer's currency (typed) -> dollars, for sending to the server. */
-export const toBase = (local) => Math.round(((Number(local) || 0) / state.rate) * 100) / 100;
+// Four decimals so a typed amount comes back exactly (Rs 300,000 stays 300,000, not 299,999).
+export const toBase = (local) => Math.round(((Number(local) || 0) / state.rate) * 10000) / 10000;
 
 /** Formats a stored dollar amount in the viewer's currency, e.g. "Rs 1,260,000". */
 export function formatMoney(usd) {

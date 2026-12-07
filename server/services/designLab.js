@@ -9,6 +9,8 @@
  * itself, so it cannot be used to reach arbitrary addresses.
  */
 const crypto = require('crypto');
+const dns = require('dns').promises;
+const net = require('net');
 const mongoose = require('mongoose');
 const env = require('../config/env');
 const DesignBoard = require('../models/DesignBoard');
@@ -102,11 +104,43 @@ async function inspiration(userId, { eventType, theme, q, page = 1 } = {}) {
 const imageCache = new Map(); // url -> { data, mime }
 const MAX_BYTES = 10 * 1024 * 1024;
 
+/** True for loopback, private, link-local and other addresses that are not on the public internet. */
+function privateAddress(ip) {
+    if (net.isIPv4(ip)) {
+        const [a, b] = ip.split('.').map(Number);
+        return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31)
+            || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || a >= 224;
+    }
+    const v = ip.toLowerCase();
+    if (v.startsWith('::ffff:')) return privateAddress(v.slice(7));
+    return v === '::' || v === '::1' || v.startsWith('fc') || v.startsWith('fd') || v.startsWith('fe80');
+}
+
+/** Refuses links to this server's own network (pictures from web searches can point anywhere). */
+async function assertPublicHost(url) {
+    const host = new URL(url).hostname.replace(/^\[|\]$/g, '');
+    if (/^(localhost|.*\.local|.*\.internal)$/i.test(host)) throw new ForbiddenError('This picture link is not valid.');
+    const addrs = net.isIP(host) ? [host] : (await dns.lookup(host, { all: true }).catch(() => [])).map((a) => a.address);
+    if (!addrs.length || addrs.some(privateAddress)) throw new ForbiddenError('This picture link is not valid.');
+}
+
 async function proxyImage(url, signature) {
     if (!url || !signature || signature !== sign(url) || !/^https:\/\//i.test(url)) throw new ForbiddenError('This picture link is not valid.');
     const hit = imageCache.get(url);
     if (hit) return hit;
-    const res = await fetch(url, { headers: { 'User-Agent': 'SmartEvents-DesignLab/1.0' }, redirect: 'follow', signal: AbortSignal.timeout(20000) });
+    await assertPublicHost(url);
+    // Redirects are followed by hand so each hop is checked too.
+    let res;
+    let at = url;
+    for (let hop = 0; ; hop++) {
+        res = await fetch(at, { headers: { 'User-Agent': 'SmartEvents-DesignLab/1.0' }, redirect: 'manual', signal: AbortSignal.timeout(20000) });
+        const next = res.status >= 300 && res.status < 400 && res.headers.get('location');
+        if (!next) break;
+        if (hop >= 4) throw new NotFoundError('The picture is not available.');
+        at = new URL(next, at).toString();
+        if (!/^https:\/\//i.test(at)) throw new NotFoundError('The picture is not available.');
+        await assertPublicHost(at);
+    }
     const mime = (res.headers.get('content-type') || '').split(';')[0];
     if (!res.ok || !mime.startsWith('image/')) throw new NotFoundError('The picture is not available.');
     const data = Buffer.from(await res.arrayBuffer());
@@ -205,4 +239,4 @@ async function previewOf(kind, id, userId) {
     return { data: b.preview.data.buffer ? Buffer.from(b.preview.data.buffer) : b.preview.data, mime: b.preview.mime };
 }
 
-module.exports = { inspiration, queriesFor, proxyImage, sign, getBoard, saveBoard, savePreview, previewOf };
+module.exports = { inspiration, queriesFor, proxyImage, sign, openverse, proxied, privateAddress, getBoard, saveBoard, savePreview, previewOf };

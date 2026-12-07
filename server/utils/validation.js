@@ -35,6 +35,36 @@ const createAccountSchema = z.object({
     category: z.enum(['venue', 'catering', 'decoration', 'photography', 'music', 'makeup']).optional()
 }).superRefine((d, ctx) => checkPassword(ctx, d.password, 'password', { name: d.name, email: d.email }));
 
+// Live requests (organizer asks nearby vendors for a price).
+const CATEGORIES = ['venue', 'catering', 'decoration', 'photography', 'music', 'makeup'];
+const placeSchema = z.object({
+    lat: z.coerce.number().min(-90, 'Choose a valid location').max(90, 'Choose a valid location'),
+    lng: z.coerce.number().min(-180, 'Choose a valid location').max(180, 'Choose a valid location'),
+    label: z.string().trim().min(2, 'Name the area, e.g. DHA Lahore').max(120),
+});
+const liveRequestSchema = z.object({
+    category: z.enum(CATEGORIES, { message: 'Choose what you need' }),
+    eventType: z.string().trim().min(2, 'Event type must be at least 2 characters').max(60),
+    date: z.coerce.date({ message: 'Choose the event date' }),
+    guests: z.coerce.number().int().min(1, 'Guests must be at least 1').max(100000).optional(),
+    notes: z.string().trim().max(500, 'Notes can be at most 500 characters').optional(),
+    budget: z.coerce.number().positive('Your price must be more than 0').max(100000000, 'That price is too high'),
+    radiusKm: z.coerce.number().int().min(1, 'Distance must be 1 to 100 km').max(100, 'Distance must be 1 to 100 km'),
+    location: placeSchema,
+});
+const designKitSchema = z.object({
+    eventType: z.string().trim().min(2, 'Choose the event').max(40),
+    theme: z.string().trim().max(60, 'Theme can be at most 60 characters').optional(),
+    idea: z.string().trim().max(200, 'Your idea can be at most 200 characters').optional(),
+});
+const liveOfferSchema = z.object({
+    price: z.coerce.number().positive('Your price must be more than 0').max(100000000, 'That price is too high'),
+    message: z.string().trim().max(300, 'Message can be at most 300 characters').optional(),
+});
+const vendorLocationSchema = placeSchema.extend({
+    serviceRadiusKm: z.coerce.number().int().min(1, 'Distance must be 1 to 100 km').max(100, 'Distance must be 1 to 100 km'),
+});
+
 const loginSchema = z.object({
     email: z.string().email("Invalid email address"),
     password: z.string().min(1, "Password is required"),
@@ -207,6 +237,10 @@ const googleAuthSchema = z.object({
 
 module.exports = {
     signupSchema,
+    liveRequestSchema,
+    designKitSchema,
+    liveOfferSchema,
+    vendorLocationSchema,
     superAdminSignInSchema,
     createAccountSchema,
     loginSchema,

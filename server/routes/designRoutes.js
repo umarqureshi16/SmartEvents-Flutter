@@ -2,6 +2,8 @@ const express = require('express');
 const router = express.Router();
 const { verifyToken, authorize } = require('../middleware/authMiddleware');
 const designs = require('../services/vendorDesignService');
+const { designKit, picturesFor } = require('../services/designKit');
+const { validate, designKitSchema } = require('../utils/validation');
 
 const wrap = (fn, status = 200) => async (req, res, next) => {
     try { res.status(status).json({ success: true, data: await fn(req) }); } catch (err) { next(err); }
@@ -23,6 +25,10 @@ const sendImage = (find) => async (req, res, next) => {
 const lab = require('../services/designLab');
 // Inspiration pictures for an event type, theme or own words, following the user's culture.
 router.get('/inspiration', verifyToken, wrap((req) => lab.inspiration(req.user.id, req.query)));
+// AI design kit: the pieces to build for a theme, a palette and tips, with
+// pictures for each piece (Google Images or Openverse) to use on the canvas.
+router.post('/kit', verifyToken, validate(designKitSchema), wrap((req) => designKit(req.user.id, req.body)));
+router.get('/kit/pictures', verifyToken, wrap((req) => picturesFor(String(req.query.q || ''))));
 // The pictures themselves, through our server so the canvas can use and export them.
 // Only links this server signed are fetched; <img> requests carry no token, so this is public.
 router.get('/inspiration/image', async (req, res, next) => {

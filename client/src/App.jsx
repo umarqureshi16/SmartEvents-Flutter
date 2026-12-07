@@ -55,6 +55,7 @@ const OrganizerProfile     = lazy(() => import('./pages/Organizer/OrganizerProfi
 const OrganizerCard        = lazy(() => import('./pages/Organizer/OrganizerCard'));
 const ProviderReviews      = lazy(() => import('./pages/Reviews/ProviderReviews'));
 const ManageEvents         = lazy(() => import('./pages/Events/ManageEvents'));
+const LiveRequests         = lazy(() => import('./pages/LiveRequests/LiveRequests'));
 
 import './feature-styles.css';
 import './gallery-styles.css';
@@ -196,6 +197,7 @@ function App() {
                       <Route path="/ai-concierge" element={<AIConcierge />} />
                       {/* Design Lab: kind = user (a vendor's own lab, id "me"), design or booking. */}
                       <Route path="/design-lab/:kind/:id" element={<DesignLab />} />
+                      <Route path="/live-requests" element={['customer', 'provider'].includes(user?.role) ? <LiveRequests /> : <Navigate to="/dashboard" replace />} />
                     </Route>
 
                     {/* ---------- Providers (and admins, for support) ---------- */}

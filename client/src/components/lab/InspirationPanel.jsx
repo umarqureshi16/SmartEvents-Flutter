@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Search, Pin, PinOff, Plus, ExternalLink, Loader2, Image as ImageIcon } from 'lucide-react';
+import { Search, Pin, PinOff, Plus, ExternalLink, Loader2, Image as ImageIcon, Sparkles } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import axios from '../../api/axios';
 import { resolveSrc } from './labUtils';
+import DesignKitPanel from './DesignKitPanel';
 
 const EVENTS = ['Mehndi', 'Nikah', 'Baraat', 'Walima', 'Wedding', 'Birthday', 'Engagement', 'Corporate', 'Conference'];
 
@@ -35,6 +36,7 @@ function PictureCard({ r, pinned, onPin, onAdd, onBroken }) {
  * onto the canvas, or press + to add it.
  */
 export default function InspirationPanel({ initial, pins, onPinsChange, onAdd }) {
+    const [mode, setMode] = useState('kit');
     const [eventType, setEventType] = useState(initial?.eventType || 'Mehndi');
     const [theme, setTheme] = useState(initial?.theme || '');
     const [q, setQ] = useState('');
@@ -67,8 +69,31 @@ export default function InspirationPanel({ initial, pins, onPinsChange, onAdd })
     const togglePin = (r) => onPinsChange(pinned(r) ? pins.filter((p) => p.id !== r.id) : [{ ...r }, ...pins]);
     const field = 'w-full bg-surface-2 border border-border rounded-lg px-2.5 py-1.5 text-xs text-fg placeholder:text-muted outline-none focus:border-brand';
 
+    const tabs = (
+        <div role="tablist" aria-label="Picture source" className="grid grid-cols-2 gap-1 p-1 mb-3 rounded-lg bg-surface-2 border border-border">
+            {[['kit', 'AI kit', Sparkles], ['search', 'Search', Search]].map(([id, label, Icon]) => (
+                <button key={id} type="button" role="tab" aria-selected={mode === id} onClick={() => setMode(id)}
+                    className={`py-1.5 rounded-md text-xs font-bold flex items-center justify-center gap-1 ${mode === id ? 'bg-brand text-white' : 'text-muted hover:text-fg'}`}>
+                    <Icon size={12} aria-hidden="true" />{label}
+                </button>
+            ))}
+        </div>
+    );
+
+    if (mode === 'kit') {
+        return (
+            <div className="flex flex-col h-full min-h-0">
+                {tabs}
+                <div className="flex-1 min-h-0">
+                    <DesignKitPanel initial={initial} PictureCard={PictureCard} pinned={pinned} onPin={togglePin} onAdd={onAdd} onBroken={markBroken} broken={broken} />
+                </div>
+            </div>
+        );
+    }
+
     return (
         <div className="flex flex-col h-full min-h-0">
+            {tabs}
             <form onSubmit={(e) => { e.preventDefault(); search(1); }} className="space-y-2 pb-3 border-b border-border">
                 <div className="grid grid-cols-2 gap-2">
                     <label className="block">
