@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
@@ -85,17 +86,63 @@ class AppState extends ChangeNotifier {
     FirebaseService.instance.logEvent('login', {'method': 'super_admin_code'});
   }
 
-  bool _googleReady = false;
+  Future<void>? _googleInit;
+
+  /// Starts Google sign-in once. On a phone the server checks Google's token
+  /// against the web client ID (serverClientId); in a browser that ID is the
+  /// page's own client, and Google's button reports sign-ins as events.
+  Future<void> _initGoogle() => _googleInit ??= () async {
+        final google = GoogleSignIn.instance;
+        if (kIsWeb) {
+          await google.initialize(clientId: ApiConfig.googleServerClientId);
+          google.authenticationEvents.listen(_onWebGoogleEvent, onError: (Object e) {
+            if (e is GoogleSignInException && e.code == GoogleSignInExceptionCode.canceled) return;
+            _say(e is GoogleSignInException && e.description?.isNotEmpty == true
+                ? 'Google sign-in failed: ${e.description}'
+                : 'Google sign-in failed. Please try again.');
+          });
+        } else {
+          await google.initialize(serverClientId: ApiConfig.googleServerClientId);
+        }
+      }();
+
+  /// In a browser the app shows Google's own button: phones open Google's
+  /// account picker, but a browser only allows it from Google's button.
+  bool get googleUsesWebButton => kIsWeb;
+
+  // What Google's button in a browser signs in as (set by the sign-in screens).
+  String _googleRole = 'customer';
+  String? _googleCategory;
+  String? _googleAdminCode;
+
+  /// Gets Google's browser button ready, and says what a new account becomes.
+  Future<void> prepareGoogle({String role = 'customer', String? category, String? adminCode}) {
+    _googleRole = role;
+    _googleCategory = category;
+    _googleAdminCode = adminCode;
+    return _initGoogle();
+  }
+
+  Future<void> _onWebGoogleEvent(GoogleSignInAuthenticationEvent event) async {
+    if (event is! GoogleSignInAuthenticationEventSignIn || signedIn) return;
+    final idToken = event.user.authentication.idToken;
+    if (idToken == null) return _say('Google did not return a sign-in token. Please try again.');
+    try {
+      await _finishGoogle(idToken, role: _googleRole, category: _googleCategory, adminCode: _googleAdminCode);
+    } catch (e) {
+      _say(Api.messageOf(e));
+    }
+  }
+
+  void _say(String message, {int seconds = 5}) => FirebaseService.instance.messengerKey.currentState
+      ?.showSnackBar(SnackBar(content: Text(message), duration: Duration(seconds: seconds)));
 
   /// Signs in (or signs up) with a Google account, like "Continue with
   /// Google" on the website. [role] and [category] apply to new accounts
   /// only. Returns false when the person closed the Google window.
   Future<bool> signInWithGoogle({String role = 'customer', String? category, String? adminCode}) async {
     final google = GoogleSignIn.instance;
-    if (!_googleReady) {
-      await google.initialize(serverClientId: ApiConfig.googleServerClientId);
-      _googleReady = true;
-    }
+    await _initGoogle();
     final GoogleSignInAccount account;
     try {
       // Forget the last account so Google asks which one to use every time:
@@ -110,6 +157,11 @@ class AppState extends ChangeNotifier {
     }
     final idToken = account.authentication.idToken;
     if (idToken == null) throw ApiException('Google did not return a sign-in token. Please try again.');
+    await _finishGoogle(idToken, role: role, category: category, adminCode: adminCode);
+    return true;
+  }
+
+  Future<void> _finishGoogle(String idToken, {required String role, String? category, String? adminCode}) async {
     final res = await Api.instance.post('/auth/google', {
       'credential': idToken,
       'role': role,
@@ -120,11 +172,7 @@ class AppState extends ChangeNotifier {
     FirebaseService.instance.logEvent('login', {'method': 'google'});
     // That Google account already has the other role: say so.
     final note = res['roleNote'];
-    if (note is String && note.isNotEmpty) {
-      FirebaseService.instance.messengerKey.currentState
-          ?.showSnackBar(SnackBar(content: Text(note), duration: const Duration(seconds: 9)));
-    }
-    return true;
+    if (note is String && note.isNotEmpty) _say(note, seconds: 9);
   }
 
   /// Replaces the signed-in user's details after a profile change.
@@ -191,7 +239,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> signOut({bool expired = false}) async {
     await FirebaseService.instance.unregisterPush();
-    if (_googleReady) {
+    if (_googleInit != null) {
       try {
         await GoogleSignIn.instance.signOut();
       } catch (_) {}

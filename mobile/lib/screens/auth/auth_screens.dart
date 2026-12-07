@@ -8,6 +8,7 @@ import '../../core/theme.dart';
 import '../../core/validators.dart';
 import '../../state/app_state.dart';
 import '../../widgets/common.dart';
+import '../../widgets/google_web_button.dart';
 
 class _AuthScaffold extends StatelessWidget {
   const _AuthScaffold({required this.title, required this.subtitle, required this.children});
@@ -108,6 +109,19 @@ class _LoginScreenState extends State<LoginScreen> {
   String? _error;
   // The role a new Google account gets.
   String _googleRole = 'customer';
+
+  // In a browser Google's own button signs in; tell it the role and code.
+  void _syncGoogle() {
+    final app = context.read<AppState>();
+    if (app.googleUsesWebButton) app.prepareGoogle(role: _googleRole, adminCode: _adminCode.text);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _adminCode.addListener(_syncGoogle);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _syncGoogle());
+  }
   // The Super Admin signs in with one access code, no email or password.
   bool _superMode = false;
   final _superCode = TextEditingController();
@@ -225,7 +239,10 @@ class _LoginScreenState extends State<LoginScreen> {
             ButtonSegment(value: 'provider', label: Text('Vendor'), icon: Icon(Icons.storefront_rounded)),
           ],
           selected: {_googleRole},
-          onSelectionChanged: (s) => setState(() => _googleRole = s.first),
+          onSelectionChanged: (s) {
+            setState(() => _googleRole = s.first);
+            _syncGoogle();
+          },
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 8, 4, 12),
@@ -235,7 +252,10 @@ class _LoginScreenState extends State<LoginScreen> {
             style: TextStyle(color: AppPalette.of(context).muted, fontSize: 12),
           ),
         ),
-        GoogleButton(onPressed: _withGoogle, busy: _google),
+        if (context.read<AppState>().googleUsesWebButton)
+          googleWebButton(text: 'continue')
+        else
+          GoogleButton(onPressed: _withGoogle, busy: _google),
         const _OrDivider(),
         Form(
           key: _form,
@@ -324,6 +344,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _password = TextEditingController();
   String _role = 'customer';
   String _category = 'decoration';
+
+  // In a browser Google's own button signs up; tell it the role and category.
+  void _syncGoogle() {
+    final app = context.read<AppState>();
+    if (app.googleUsesWebButton) app.prepareGoogle(role: _role, category: _category);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _syncGoogle());
+  }
   bool _busy = false;
   bool _google = false;
   bool _show = false;
@@ -398,7 +430,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ButtonSegment(value: 'provider', label: Text('Vendor'), icon: Icon(Icons.storefront_rounded)),
           ],
           selected: {_role},
-          onSelectionChanged: (s) => setState(() => _role = s.first),
+          onSelectionChanged: (s) {
+            setState(() => _role = s.first);
+            _syncGoogle();
+          },
         ),
         const SizedBox(height: 14),
         if (_role == 'provider') ...[
@@ -406,11 +441,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
             initialValue: _category,
             decoration: const InputDecoration(labelText: 'What do you offer?', prefixIcon: Icon(Icons.category_outlined)),
             items: categories.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
-            onChanged: (v) => setState(() => _category = v ?? _category),
+            onChanged: (v) {
+              setState(() => _category = v ?? _category);
+              _syncGoogle();
+            },
           ),
           const SizedBox(height: 14),
         ],
-        GoogleButton(onPressed: _withGoogle, busy: _google, label: 'Sign up with Google'),
+        if (context.read<AppState>().googleUsesWebButton)
+          googleWebButton(text: 'signup')
+        else
+          GoogleButton(onPressed: _withGoogle, busy: _google, label: 'Sign up with Google'),
         const _OrDivider(),
         Form(
           key: _form,
