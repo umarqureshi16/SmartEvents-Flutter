@@ -98,6 +98,11 @@ class AppState extends ChangeNotifier {
     }
     final GoogleSignInAccount account;
     try {
+      // Forget the last account so Google asks which one to use every time:
+      // people keep one Google account for organizing and another for selling.
+      try {
+        await google.signOut();
+      } catch (_) {}
       account = await google.authenticate();
     } on GoogleSignInException catch (e) {
       if (e.code == GoogleSignInExceptionCode.canceled) return false;
@@ -113,6 +118,12 @@ class AppState extends ChangeNotifier {
     });
     await _start(res);
     FirebaseService.instance.logEvent('login', {'method': 'google'});
+    // That Google account already has the other role: say so.
+    final note = res['roleNote'];
+    if (note is String && note.isNotEmpty) {
+      FirebaseService.instance.messengerKey.currentState
+          ?.showSnackBar(SnackBar(content: Text(note), duration: const Duration(seconds: 9)));
+    }
     return true;
   }
 

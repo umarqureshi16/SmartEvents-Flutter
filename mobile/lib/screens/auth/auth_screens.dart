@@ -106,6 +106,8 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _showAdmin = false;
   bool _unverified = false;
   String? _error;
+  // The role a new Google account gets.
+  String _googleRole = 'customer';
   // The Super Admin signs in with one access code, no email or password.
   bool _superMode = false;
   final _superCode = TextEditingController();
@@ -157,7 +159,7 @@ class _LoginScreenState extends State<LoginScreen> {
       _error = null;
     });
     try {
-      await context.read<AppState>().signInWithGoogle(adminCode: _adminCode.text);
+      await context.read<AppState>().signInWithGoogle(role: _googleRole, adminCode: _adminCode.text);
     } catch (e) {
       _fail(e);
     } finally {
@@ -217,6 +219,22 @@ class _LoginScreenState extends State<LoginScreen> {
       title: 'Welcome back',
       subtitle: 'Sign in to see your bookings, offers and passes.',
       children: [
+        SegmentedButton<String>(
+          segments: const [
+            ButtonSegment(value: 'customer', label: Text('Organizer'), icon: Icon(Icons.event_available_rounded)),
+            ButtonSegment(value: 'provider', label: Text('Vendor'), icon: Icon(Icons.storefront_rounded)),
+          ],
+          selected: {_googleRole},
+          onSelectionChanged: (s) => setState(() => _googleRole = s.first),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 8, 4, 12),
+          child: Text(
+            'A new Google account is set up as the role you pick. Each account has one role: '
+            'to be both, use a different Google account for each. Google asks which account to use.',
+            style: TextStyle(color: AppPalette.of(context).muted, fontSize: 12),
+          ),
+        ),
         GoogleButton(onPressed: _withGoogle, busy: _google),
         const _OrDivider(),
         Form(
