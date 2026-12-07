@@ -308,8 +308,9 @@ export default function Bookings({ user }) {
     const totals = useMemo(() => ({
         all: bookings.length,
         events: eventChips.length,
-        negotiating: bookings.filter(b => b.status === 'negotiating').length,
-        confirmed: bookings.filter(b => AGREED.includes(b.status)).length,
+        // Each card counts what it lists when clicked (and matches the dashboard).
+        negotiating: bookings.filter(b => OPEN.includes(b.status)).length,
+        confirmed: bookings.filter(b => b.status === 'confirmed').length,
         value: bookings.filter(b => AGREED.includes(b.status)).reduce((acc, b) => acc + (b.offerPrice || 0), 0),
     }), [bookings, eventChips]);
 
