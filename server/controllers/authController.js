@@ -32,8 +32,8 @@ exports.resendVerification = asyncHandler(async (req, res, next) => {
 
 exports.googleLogin = asyncHandler(async (req, res, next) => {
     // Existing endpoint for front‑end ID token flow
-    const { credential, role, adminCode, category } = req.body;
-    const result = await authService.googleAuth(credential, role, adminCode, category);
+    const { credential, accessToken, role, adminCode, category } = req.body;
+    const result = await authService.googleAuth(credential, role, adminCode, category, accessToken);
     sendSession(req, res, result);
 });
 

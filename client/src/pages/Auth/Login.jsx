@@ -6,6 +6,7 @@ import axios from '../../api/axios';
 import { toast } from 'react-hot-toast';
 import { ArrowRight, Lock, Mail, ShieldCheck, UserCheck, Building2, QrCode, AlertCircle, RefreshCw, Loader2 } from 'lucide-react';
 import EventManagerLogo from '../../components/EventManagerLogo';
+import GoogleAccountChooser, { googleButtonWidth } from '../../components/auth/GoogleAccountChooser';
 
 function Login({ onLoginSuccess }) {
     const navigate = useNavigate();
@@ -20,6 +21,8 @@ function Login({ onLoginSuccess }) {
     // The Super Admin signs in with one access code: no email or password.
     const [superMode, setSuperMode] = useState(false);
     const [superCode, setSuperCode] = useState('');
+    // The role a new Google account is created with (an existing account keeps its own).
+    const [googleRole, setGoogleRole] = useState('customer');
 
     // The server says when an account needs the code; reveal the field then.
     const needsAdminCode = (err) => ['ADMIN_CODE_REQUIRED', 'ADMIN_CODE_INVALID'].includes(err.response?.data?.code);
@@ -103,13 +106,14 @@ function Login({ onLoginSuccess }) {
         }
     };
 
-    const handleGoogleSuccess = async (credentialResponse) => {
+    // Google: the ID token from the button, or an access token from the account chooser.
+    const googleSignIn = async (proof) => {
         setLoading(true);
         try {
-            const res = await axios.post('/auth/google', withCode({
-                credential: credentialResponse.credential
-            }));
+            const res = await axios.post('/auth/google', withCode({ ...proof, role: googleRole }));
             if (res.data.success) {
+                // This Google account already has the other role: say so, and how to get the one asked for.
+                if (res.data.roleNote) toast(res.data.roleNote, { icon: 'ℹ️', duration: 9000 });
                 executeLoginSuccess(res.data.user);
             } else {
                 toast.error(res.data.message || 'Google sign in failed.');
@@ -126,6 +130,8 @@ function Login({ onLoginSuccess }) {
             setLoading(false);
         }
     };
+
+    const handleGoogleSuccess = (credentialResponse) => googleSignIn({ credential: credentialResponse.credential });
 
     const handleGoogleError = () => {
         toast.error('Google Sign-in was cancelled or encountered an error.');
@@ -290,6 +296,18 @@ function Login({ onLoginSuccess }) {
                     {/* GOOGLE SIGN IN BUTTON */}
                     <div className="space-y-3">
                         <label className="text-xs font-semibold text-fg block text-center">Fast Sign-in</label>
+                        <div role="radiogroup" aria-label="Sign in with Google as" className="grid grid-cols-2 gap-2 max-w-[360px] mx-auto">
+                            {[['customer', 'Organizer', 'Host & plan events'], ['provider', 'Vendor', 'Offer your services']].map(([value, title, hint]) => (
+                                <button key={value} type="button" role="radio" aria-checked={googleRole === value} onClick={() => setGoogleRole(value)}
+                                    className={`rounded-2xl border px-3 py-2 text-left transition-colors ${googleRole === value ? 'border-brand bg-brand/10' : 'border-border bg-surface-2 hover:border-brand/40'}`}>
+                                    <span className="block text-sm font-bold text-fg">{title}</span>
+                                    <span className="block text-[11px] text-muted">{hint}</span>
+                                </button>
+                            ))}
+                        </div>
+                        <p className="text-[11px] text-muted text-center max-w-[360px] mx-auto">
+                            A new Google account is set up as the role you pick. Each account has one role: to be both, use a different Google account for each.
+                        </p>
                         <div className="flex justify-center w-full">
                             <GoogleLogin
                                 onSuccess={handleGoogleSuccess}
@@ -297,10 +315,11 @@ function Login({ onLoginSuccess }) {
                                 theme="filled_black"
                                 shape="pill"
                                 size="large"
-                                width="360"
+                                width={googleButtonWidth()}
                                 text="signin_with"
                             />
                         </div>
+                        <GoogleAccountChooser disabled={loading} onToken={(accessToken) => googleSignIn({ accessToken })} />
                     </div>
 
                     <div className="relative flex py-2 items-center">

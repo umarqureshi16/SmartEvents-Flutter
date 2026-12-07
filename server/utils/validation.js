@@ -229,11 +229,12 @@ const resendVerificationSchema = z.object({
 });
 
 const googleAuthSchema = z.object({
-    credential: z.string().min(1, "Google credential is required"),
+    credential: z.string().min(1, "Google credential is required").max(4096).optional(),
+    accessToken: z.string().min(1).max(4096).optional(),
     role: z.enum(['customer', 'provider', 'admin', 'superadmin']).optional(),
     adminCode: z.string().max(200).optional(),
     category: z.enum(['venue', 'catering', 'decoration', 'photography', 'music', 'makeup']).optional()
-});
+}).refine((d) => d.credential || d.accessToken, { message: 'Google sign-in did not finish. Try again.', path: ['credential'] });
 
 module.exports = {
     signupSchema,

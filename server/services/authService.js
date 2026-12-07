@@ -241,30 +241,55 @@ class AuthService {
         return { message: genericMessage };
     }
 
-    async googleAuth(credential, role = 'customer', adminCode, category) {
+    /**
+     * Who the person is, from Google. Two ways in: the ID token from the
+     * "Sign in with Google" button, or an access token from Google's account
+     * chooser (used to pick a different Google account). The access token is
+     * checked with Google, and must have been issued to this app.
+     */
+    async googleIdentity({ credential, accessToken }) {
+        if (credential) {
+            let ticket;
+            try {
+                ticket = await googleClient.verifyIdToken({ idToken: credential, audience: env.GOOGLE_CLIENT_ID });
+            } catch (err) {
+                console.error('Google token verification error:', err.message);
+                throw new UnauthorizedError('Google authentication failed. Invalid token.');
+            }
+            const p = ticket.getPayload();
+            if (!p || !p.email) throw new BadRequestError('Google authentication failed: Email address not provided.');
+            return { googleId: p.sub, email: p.email, name: p.name };
+        }
+        let info;
+        try {
+            const res = await fetch(`https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(accessToken)}`, { signal: AbortSignal.timeout(10000) });
+            info = res.ok ? await res.json() : null;
+        } catch (err) {
+            console.error('Google access token check failed:', err.message);
+        }
+        if (!info || (info.aud !== env.GOOGLE_CLIENT_ID && info.azp !== env.GOOGLE_CLIENT_ID)) {
+            throw new UnauthorizedError('Google authentication failed. Invalid token.');
+        }
+        if (!info.email || String(info.email_verified) !== 'true') {
+            throw new BadRequestError('Google authentication failed: Email address not provided.');
+        }
+        let name;
+        try {
+            const res = await fetch('https://openidconnect.googleapis.com/v1/userinfo', { headers: { authorization: `Bearer ${accessToken}` }, signal: AbortSignal.timeout(10000) });
+            if (res.ok) name = (await res.json()).name;
+        } catch { /* the name is optional */ }
+        return { googleId: info.sub, email: info.email, name };
+    }
+
+    async googleAuth(credential, role, adminCode, category, accessToken) {
         if (!env.GOOGLE_CLIENT_ID) {
             throw new BadRequestError('Google Authentication is not configured on this server.');
         }
 
-        let ticket;
-        try {
-            ticket = await googleClient.verifyIdToken({
-                idToken: credential,
-                audience: env.GOOGLE_CLIENT_ID
-            });
-        } catch (err) {
-            console.error('Google token verification error:', err.message);
-            throw new UnauthorizedError('Google authentication failed. Invalid token.');
-        }
-
-        const payload = ticket.getPayload();
-        if (!payload || !payload.email) {
-            throw new BadRequestError('Google authentication failed: Email address not provided.');
-        }
-
-        const { sub: googleId, email, name } = payload;
+        const { googleId, email, name } = await this.googleIdentity({ credential, accessToken });
         const normalizedEmail = email.toLowerCase().trim();
 
+        let roleNote;
         let user = await User.findOne({
             $or: [{ googleId }, { email: normalizedEmail }]
         });
@@ -278,6 +303,13 @@ class AuthService {
             if (!user.googleId) user.googleId = googleId;
             user.isEmailVerified = true; // Email verified by Google
             await user.save();
+            // One account has one role. Someone who asked for the other role is
+            // told so, and how to get it (another Google account).
+            if ((role === 'customer' || role === 'provider') && (user.role === 'customer' || user.role === 'provider') && role !== user.role) {
+                const has = user.role === 'provider' ? 'a vendor' : 'an organizer';
+                const want = role === 'provider' ? 'a vendor' : 'an organizer';
+                roleNote = `${email} is ${has} account, so you are signed in as ${has}. To use SmartEvents as ${want}, sign in with a different Google account.`;
+            }
         } else {
             if (ELEVATED(role)) throw new ForbiddenError('Admin accounts are created by the Super Admin.');
             const userRole = role === 'provider' ? 'provider' : 'customer';
@@ -324,7 +356,8 @@ class AuthService {
                 role: user.role,
                 isEmailVerified: true,
                 locale: user.locale
-            }
+            },
+            ...(roleNote ? { roleNote } : {})
         };
     }
 

@@ -8,6 +8,7 @@ import axios from '../../api/axios';
 import { toast } from 'react-hot-toast';
 import { UserCheck, Store, ArrowRight, ShieldCheck, CheckCircle2, Mail, RefreshCw, Loader2 } from 'lucide-react';
 import EventManagerLogo from '../../components/EventManagerLogo';
+import GoogleAccountChooser, { googleButtonWidth } from '../../components/auth/GoogleAccountChooser';
 
 function Signup({ onLoginSuccess }) {
     const navigate = useNavigate();
@@ -37,15 +38,20 @@ function Signup({ onLoginSuccess }) {
         navigate('/dashboard', { replace: true });
     };
 
-    const handleGoogleSuccess = async (credentialResponse) => {
+    const handleGoogleSuccess = (credentialResponse) => googleSignUp({ credential: credentialResponse.credential });
+
+    // Google: the ID token from the button, or an access token from the account chooser.
+    const googleSignUp = async (proof) => {
         setLoading(true);
         try {
             const res = await axios.post('/auth/google', {
-                credential: credentialResponse.credential,
+                ...proof,
                 role,
                 ...(role === 'provider' ? { category: formData.category } : {})
             });
             if (res.data.success) {
+                // That Google account already exists with the other role: say so.
+                if (res.data.roleNote) toast(res.data.roleNote, { icon: 'ℹ️', duration: 9000 });
                 executeLoginSuccess(res.data.user);
             } else {
                 toast.error(res.data.message || 'Google signup failed.');
@@ -210,10 +216,11 @@ function Signup({ onLoginSuccess }) {
                                 theme="filled_black"
                                 shape="pill"
                                 size="large"
-                                width="360"
+                                width={googleButtonWidth()}
                                 text="signup_with"
                             />
                         </div>
+                        <GoogleAccountChooser disabled={loading} onToken={(accessToken) => googleSignUp({ accessToken })} />
                     </div>)}
 
                     {(<div className="relative flex py-2 items-center">
