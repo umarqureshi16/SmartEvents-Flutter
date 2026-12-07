@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/api_client.dart';
 import '../../core/format.dart';
+import '../../core/notification_links.dart';
 import '../../core/theme.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
@@ -50,11 +51,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     if (!n.read) {
       Api.instance.put('/notifications/${n.id}/read').catchError((_) => <String, dynamic>{});
     }
-    if (n.type == 'booking' && n.relatedId != null) {
-      await context.push('/negotiate/${n.relatedId}');
-    } else if (n.type == 'ticket') {
-      await context.push('/tickets');
-    }
+    final route = appRouteFor(n.link);
+    if (route != null) await context.push(route);
     _load();
   }
 
@@ -98,7 +96,17 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                               child: Icon(_icon(n.type), color: n.read ? p.muted : brand, size: 20),
                             ),
                             title: Text(n.title, style: TextStyle(fontWeight: n.read ? FontWeight.w600 : FontWeight.w800)),
-                            subtitle: Text(n.message, maxLines: 2, overflow: TextOverflow.ellipsis),
+                            subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(n.message, maxLines: 2, overflow: TextOverflow.ellipsis),
+                              if (openLabelFor(n.link) case final label?)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 4),
+                                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                    Text(label, style: TextStyle(color: brand, fontWeight: FontWeight.w700, fontSize: 12.5)),
+                                    Icon(Icons.chevron_right_rounded, size: 16, color: brand),
+                                  ]),
+                                ),
+                            ]),
                             trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
                               Text(timeAgo(n.at), style: TextStyle(fontSize: 11.5, color: p.muted)),
                               if (!n.read) ...[const SizedBox(height: 6), CircleAvatar(radius: 4, backgroundColor: brand)],

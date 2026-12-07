@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import 'core/firebase_service.dart';
+import 'core/notification_links.dart';
 import 'core/theme.dart';
 import 'router.dart';
 import 'state/app_state.dart';
@@ -30,10 +31,11 @@ class _SmartEventsAppState extends State<SmartEventsApp> {
   @override
   void initState() {
     super.initState();
-    // Tapping a push notification about a booking opens its negotiation.
+    // Tapping a push notification opens what it is about.
     FirebaseService.instance.onOpenNotification = (data) {
-      final id = data['bookingId'] ?? data['relatedId'];
-      if (id != null) _router.push('/negotiate/$id');
+      final route = appRouteFor(data['link'] as String?) ??
+          (data['bookingId'] != null ? '/negotiate/${data['bookingId']}' : '/notifications');
+      _router.push(route);
     };
   }
 

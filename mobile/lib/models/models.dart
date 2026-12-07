@@ -180,6 +180,8 @@ class AppNotification {
   String get type => raw['type'] as String? ?? 'system';
   bool get read => raw['isRead'] == true;
   String? get relatedId => idOf(raw['relatedId']);
+  /// Website path of what it is about ('' = nothing to open), see core/notification_links.dart.
+  String? get link => raw['link'] as String?;
   DateTime? get at => parseDate(raw['createdAt']);
 }
 
