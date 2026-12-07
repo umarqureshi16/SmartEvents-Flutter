@@ -10,6 +10,9 @@ const notificationSchema = new mongoose.Schema({
         required: true
     },
     relatedId: { type: mongoose.Schema.Types.ObjectId }, // e.g. Booking ID or Chat ID
+    // The website path it opens (see services/notificationLinks.js). '' = nothing
+    // to open; missing = an older notification whose link is worked out when listed.
+    link: { type: String },
     isRead: { type: Boolean, default: false },
     priority: { type: String, enum: ['low', 'medium', 'high'], default: 'medium' }
 }, { timestamps: true });

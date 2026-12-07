@@ -52,7 +52,7 @@ async function notifyOther(booking, actorId, title, message) {
         ? (booking.vendorId?._id || booking.vendorId)
         : (booking.customerId?._id || booking.customerId);
     try {
-        await notificationService.createNotification({ recipient: other, title, message, type: 'booking', relatedId: booking._id });
+        await notificationService.createNotification({ recipient: other, title, message, type: 'booking', relatedId: booking._id, link: `/negotiate/${booking._id}?view=design` });
     } catch { /* notifications are best-effort */ }
 }
 

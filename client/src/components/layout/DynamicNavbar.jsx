@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     Bell, Menu as MenuIcon, X, ChevronDown, User, LogOut,
@@ -13,6 +13,7 @@ import { useWebSockets } from '../../context/WebSocketContext';
 import EventManagerLogo from '../EventManagerLogo';
 import ThemeToggle from '../ThemeToggle';
 import { formatRelative } from '../ui';
+import { safeLink } from '../../utils/notifications';
 
 /**
  * Navigation links per role.
@@ -190,6 +191,17 @@ export default function DynamicNavbar({ user, onLogout }) {
     const markAllRead = async () => {
         setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
         try { await axios.put('/notifications/read-all'); } catch { loadNotifications(); }
+    };
+
+    // A notification opens what it is about (and counts as read).
+    const navigate = useNavigate();
+    const openNotification = (n) => {
+        if (!n.isRead) {
+            setNotifications(prev => prev.map(x => (x._id === n._id ? { ...x, isRead: true } : x)));
+            axios.put(`/notifications/${n._id}/read`).catch(() => {});
+        }
+        setNotificationOpen(false);
+        navigate(safeLink(n.link) || '/notifications');
     };
 
     // Close dropdowns when focus or a click leaves the navbar.
@@ -380,20 +392,22 @@ export default function DynamicNavbar({ user, onLogout }) {
                                                                 </p>
                                                             ) : (
                                                                 notifications.map(n => (
-                                                                    <div
+                                                                    <button
+                                                                        type="button"
                                                                         key={n._id}
-                                                                        className={`p-2.5 rounded-xl border space-y-1 ${
+                                                                        onClick={() => openNotification(n)}
+                                                                        className={`block w-full text-left p-2.5 rounded-xl border space-y-1 transition-colors hover:border-emerald-400/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400 ${
                                                                             n.isRead ? 'bg-white/5 border-white/5' : 'bg-white/10 border-emerald-400/30'
                                                                         }`}
                                                                     >
-                                                                        <div className="flex items-center justify-between gap-2">
+                                                                        <span className="flex items-center justify-between gap-2">
                                                                             <span className="text-xs font-bold truncate">{n.title}</span>
                                                                             <span className="text-[9px] font-mono text-slate-400 shrink-0">
                                                                                 {formatRelative(n.createdAt)}
                                                                             </span>
-                                                                        </div>
-                                                                        <p className="text-[11px] text-slate-300 leading-tight">{n.message}</p>
-                                                                    </div>
+                                                                        </span>
+                                                                        <span className="block text-[11px] text-slate-300 leading-tight">{n.message}</span>
+                                                                    </button>
                                                                 ))
                                                             )}
                                                         </div>

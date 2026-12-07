@@ -79,7 +79,9 @@ exports.purchaseTicket = async (req, res) => {
                 recipient: req.user.id,
                 title: 'Ticket Confirmed!',
                 message: `Your ${ticketType} ticket for "${event.title}" is ready. Ticket #: ${ticketNumber}`,
-                type: 'system'
+                type: 'system',
+                relatedId: newTicket._id,
+                link: '/tickets'
             });
         } catch (notifyErr) {
             console.error('Ticket notification failed (non-fatal):', notifyErr);

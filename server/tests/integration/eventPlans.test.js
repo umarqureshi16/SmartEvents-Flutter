@@ -138,4 +138,21 @@ describe('Packages from a vendor who works in several fields', () => {
         expect(catering).toContain('Biryani for 300');
         expect(catering).not.toContain('Garden Lawn');
     });
+    test('changing the dates also changes the date written in the task notes', async () => {
+        const cust = await makeUser('customer');
+        const first = inDays(60), later = inDays(75);
+        const { complete } = require('../../services/groqClient');
+        complete.mockResolvedValueOnce({ choices: [{ message: { content: JSON.stringify({ tasks: [
+            { title: 'Book the venue', description: `Reserve a hall for the event on ${first}.`, category: 'venue', daysBefore: 30 },
+            { title: 'Invitations', description: 'Send the invitations.', category: null, daysBefore: 20 },
+            { title: 'Final review', description: 'Confirm every vendor.', category: null, daysBefore: 2 },
+        ] }) } }] });
+        const plan = (await api().post('/api/v1/plans').set(auth(cust.token)).send({ title: 'Launch', eventType: 'Corporate', date: first })).body.data;
+        expect(plan.tasks[0].description).toContain(first);
+
+        const res = await api().put(`/api/v1/plans/${plan._id}`).set(auth(cust.token)).send({ date: later, days: 1 });
+        expect(res.status).toBe(200);
+        expect(res.body.data.tasks[0].description).toBe(`Reserve a hall for the event on ${later}.`);
+        expect(new Date(res.body.data.tasks[0].dueDate).toISOString().slice(0, 10)).toBe(inDays(45));
+    });
 });

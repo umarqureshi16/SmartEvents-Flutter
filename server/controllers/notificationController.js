@@ -2,7 +2,7 @@ const notificationService = require('../services/notificationService');
 
 exports.getNotifications = async (req, res, next) => {
     try {
-        const notifications = await notificationService.getNotifications(req.user.id);
+        const notifications = await notificationService.getNotifications(req.user.id, req.user.role);
         res.json({ success: true, data: notifications });
     } catch (error) {
         next(error);

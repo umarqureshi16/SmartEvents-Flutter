@@ -176,6 +176,23 @@ async function addTask(ownerId, planId, { title, description, category, daysBefo
 }
 
 /** Edits an event's name, dates (one or several days), place or budget. */
+/** Replaces the event's old date with the new one in text the AI wrote ("2027-01-06", "6 January 2027", "January 6, 2027", "6 Jan"). */
+function redate(text, from, to) {
+    if (!text) return text;
+    const forms = (d) => {
+        const day = d.getUTCDate(), year = d.getUTCFullYear();
+        const long = d.toLocaleString('en-GB', { month: 'long', timeZone: 'UTC' });
+        const short = d.toLocaleString('en-GB', { month: 'short', timeZone: 'UTC' });
+        return [d.toISOString().slice(0, 10), `${day} ${long} ${year}`, `${long} ${day}, ${year}`, `${day} ${long}`, `${long} ${day}`, `${day} ${short} ${year}`, `${day} ${short}`];
+    };
+    const a = forms(new Date(from)), b = forms(new Date(to));
+    let out = String(text);
+    // Whole dates only: "6 January" must not change inside "16 January".
+    // (The forms hold only letters, digits, spaces, commas and hyphens.)
+    a.forEach((f, i) => { out = out.replace(new RegExp(`(?<![\\w-])${f}(?![\\w-])`, 'g'), b[i]); });
+    return out;
+}
+
 async function updatePlan(ownerId, planId, input = {}) {
     if (!mongoose.Types.ObjectId.isValid(planId)) throw new BadRequestError('Invalid plan id.');
     const plan = await EventPlan.findOne({ _id: planId, owner: ownerId });
@@ -198,10 +215,16 @@ async function updatePlan(ownerId, planId, input = {}) {
             days: input.days,
         });
         const moved = next.date.getTime() !== plan.date.getTime();
+        const before = plan.date;
         plan.date = next.date;
         plan.endDate = next.endDate;
-        // Checklist due dates count back from the first day.
-        if (moved) plan.tasks.forEach((t) => { t.dueDate = new Date(next.date.getTime() - (t.daysBefore || 0) * DAY); });
+        // Checklist due dates count back from the first day, and the task notes
+        // (written with the old date in them) name the new one.
+        if (moved) plan.tasks.forEach((t) => {
+            t.dueDate = new Date(next.date.getTime() - (t.daysBefore || 0) * DAY);
+            t.title = redate(t.title, before, next.date);
+            t.description = redate(t.description, before, next.date);
+        });
     }
     await plan.save();
     return plan.toObject();

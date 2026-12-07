@@ -4,6 +4,7 @@ import { toast } from 'react-hot-toast';
 import { Bell, CheckCheck, Trash2, Calendar, MessageSquare, Banknote, ShieldAlert, ArrowLeft, ChevronRight } from 'lucide-react';
 import { useWebSockets } from '../../context/WebSocketContext';
 import { useNavigate } from 'react-router-dom';
+import { openLabel, safeLink } from '../../utils/notifications';
 
 const ICONS = {
     booking: <Calendar size={18} className="text-indigo-500" />,
@@ -40,7 +41,7 @@ export default function Notifications() {
     useEffect(() => {
         if (socket && connected) {
             const handleNotif = (notif) => {
-                setNotifications(prev => [notif, ...prev]);
+                setNotifications(prev => [{ ...notif, _id: notif._id || notif.id, isRead: false }, ...prev]);
             };
             socket.on('notification', handleNotif);
             return () => {
@@ -71,6 +72,13 @@ export default function Notifications() {
             console.error(err);
             toast.error('Failed to update notifications');
         }
+    };
+
+    // A notification opens what it is about (and counts as read).
+    const open = (n) => {
+        if (!n.isRead) markRead(n._id);
+        const to = safeLink(n.link);
+        if (to) navigate(to);
     };
 
     const timeAgo = (date) => {
@@ -121,37 +129,33 @@ export default function Notifications() {
                 ) : (
                     <div className="adyen-card bg-surface border border-border divide-y divide-slate-100 overflow-hidden rounded-3xl">
                         {notifications.map((n) => (
-                            <div
+                            <button
+                                type="button"
                                 key={n._id}
-                                onClick={() => !n.isRead && markRead(n._id)}
-                                className={`flex gap-4 p-5 cursor-pointer transition-colors hover:bg-surface-2 ${!n.isRead ? 'bg-indigo-50/20' : ''}`}
+                                onClick={() => open(n)}
+                                aria-label={`${n.title}. ${n.message}${openLabel(safeLink(n.link)) ? `. ${openLabel(safeLink(n.link))}` : ''}`}
+                                className={`w-full text-left flex gap-4 p-5 cursor-pointer transition-colors hover:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand ${!n.isRead ? 'bg-indigo-50/20' : ''}`}
                             >
-                                <div className="w-10 h-10 rounded-xl bg-surface-2 border border-border flex items-center justify-center shrink-0">
+                                <span className="w-10 h-10 rounded-xl bg-surface-2 border border-border flex items-center justify-center shrink-0">
                                     {ICONS[n.type] || <Bell size={18} className="text-muted" />}
-                                </div>
-                                <div className="flex-1 min-w-0 space-y-1">
-                                    <div className="flex items-center justify-between">
-                                        <h4 className="text-sm font-bold text-fg">{n.title}</h4>
+                                </span>
+                                <span className="block flex-1 min-w-0 space-y-1">
+                                    <span className="flex items-center justify-between">
+                                        <span className="block text-sm font-bold text-fg">{n.title}</span>
                                         <span className="text-[10px] text-muted font-mono font-bold">{timeAgo(n.createdAt)}</span>
-                                    </div>
-                                    <p className="text-xs text-muted leading-relaxed font-medium">{n.message}</p>
-                                    {n.relatedId && n.type === 'booking' && (
-                                        <button
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                navigate(`/negotiate/${n.relatedId}`);
-                                            }}
-                                            className="text-[10px] text-success hover:underline font-bold flex items-center gap-1 mt-2"
-                                        >
-                                            <span>Open negotiation thread</span>
-                                            <ChevronRight size={12} />
-                                        </button>
+                                    </span>
+                                    <span className="block text-xs text-muted leading-relaxed font-medium">{n.message}</span>
+                                    {openLabel(safeLink(n.link)) && (
+                                        <span className="text-[11px] text-success font-bold flex items-center gap-1 pt-1">
+                                            {openLabel(safeLink(n.link))}
+                                            <ChevronRight size={12} aria-hidden="true" />
+                                        </span>
                                     )}
-                                </div>
+                                </span>
                                 {!n.isRead && (
-                                    <div className="w-2 h-2 rounded-full bg-indigo-500 mt-2 shrink-0" />
+                                    <span className="w-2 h-2 rounded-full bg-indigo-500 mt-2 shrink-0" aria-hidden="true" />
                                 )}
-                            </div>
+                            </button>
                         ))}
                     </div>
                 )}
