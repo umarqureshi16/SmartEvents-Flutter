@@ -6,14 +6,12 @@ import { useNavigate, Link } from 'react-router-dom';
 import { GoogleLogin } from '@react-oauth/google';
 import axios from '../../api/axios';
 import { toast } from 'react-hot-toast';
-import { UserCheck, Store, Shield, Crown, ArrowRight, ShieldCheck, CheckCircle2, Mail, RefreshCw, Loader2 } from 'lucide-react';
+import { UserCheck, Store, ArrowRight, ShieldCheck, CheckCircle2, Mail, RefreshCw, Loader2 } from 'lucide-react';
 import EventManagerLogo from '../../components/EventManagerLogo';
 
 function Signup({ onLoginSuccess }) {
     const navigate = useNavigate();
     const [role, setRole] = useState('customer');
-    const [adminCode, setAdminCode] = useState('');
-    const isElevated = role === 'admin' || role === 'superadmin';
     const [formData, setFormData] = useState({
         name: '',
         email: '',
@@ -40,16 +38,11 @@ function Signup({ onLoginSuccess }) {
     };
 
     const handleGoogleSuccess = async (credentialResponse) => {
-        if (isElevated && !adminCode.trim()) {
-            toast.error('Enter the admin signup code first, then sign up with Google.');
-            return;
-        }
         setLoading(true);
         try {
             const res = await axios.post('/auth/google', {
                 credential: credentialResponse.credential,
                 role,
-                ...(isElevated ? { adminCode: adminCode.trim() } : {}),
                 ...(role === 'provider' ? { category: formData.category } : {})
             });
             if (res.data.success) {
@@ -83,7 +76,6 @@ function Signup({ onLoginSuccess }) {
                 email: formData.email,
                 password: formData.password,
                 role,
-                ...(isElevated ? { adminCode } : {}),
                 ...(role === 'provider' ? { category: formData.category } : {})
             });
 
@@ -205,47 +197,9 @@ function Signup({ onLoginSuccess }) {
                         </div>
                     </div>
 
-                    <div
-                        onClick={() => setRole('admin')}
-                        className={`p-4 rounded-2xl cursor-pointer border transition-all flex flex-col items-center text-center space-y-2 ${role === 'admin' ? 'bg-surface border-success text-success shadow-md font-bold' : 'bg-surface-2 border-transparent text-muted hover:text-fg'}`}
-                    >
-                        <Shield size={24} />
-                        <div>
-                            <span className="text-sm font-bold block text-fg">Admin</span>
-                            <span className="text-[10px] text-muted font-mono">Manage the Platform</span>
-                        </div>
-                    </div>
-
-                    <div
-                        onClick={() => setRole('superadmin')}
-                        className={`p-4 rounded-2xl cursor-pointer border transition-all flex flex-col items-center text-center space-y-2 ${role === 'superadmin' ? 'bg-surface border-success text-success shadow-md font-bold' : 'bg-surface-2 border-transparent text-muted hover:text-fg'}`}
-                    >
-                        <Crown size={24} />
-                        <div>
-                            <span className="text-sm font-bold block text-fg">Super Admin</span>
-                            <span className="text-[10px] text-muted font-mono">Full System Control</span>
-                        </div>
-                    </div>
                 </div>
 
                 <form onSubmit={handleSubmit} className="adyen-card p-6 space-y-4 bg-surface border border-border">
-                    {/* Admin-level accounts: the signup code comes first, for email and Google alike. */}
-                    {isElevated && (
-                        <div className="space-y-1 p-3 rounded-2xl border border-brand/30 bg-brand/5">
-                            <label htmlFor="admin-signup-code" className="text-xs font-semibold text-fg">Admin Signup Code</label>
-                            <PasswordField
-                                id="admin-signup-code"
-                                required
-                                autoComplete="off"
-                                value={adminCode}
-                                onChange={(e) => setAdminCode(e.target.value)}
-                                placeholder="Code provided by the system owner"
-                                className="w-full bg-bg border border-border rounded-xl px-4 py-3 text-xs text-fg outline-none focus:border-success"
-                            />
-                            <p className="text-[10px] text-muted">Required to create an Admin or Super Admin account, with Google or with email. You will need it again each time you sign in.</p>
-                        </div>
-                    )}
-
                     {/* FAST GOOGLE SIGN UP */}
                     {(<div className="space-y-3">
                         <label className="text-xs font-semibold text-fg block text-center">Fast Registration</label>

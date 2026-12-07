@@ -6,18 +6,33 @@ import { Button, Input, formatDateTime } from '../ui';
 
 const MIN_LENGTH = 8;
 
-const SOURCE_LABEL = {
-    console: 'Set from this console',
-    environment: 'Server setting (ADMIN_SIGNUP_CODE)',
-    none: 'Not set: admin sign-up is disabled',
+// The two codes the Super Admin controls. Both are stored hashed on the
+// server and never sent back, so they can only be replaced, not shown.
+const CODES = {
+    admin: {
+        endpoint: '/super-admin/signup-code',
+        title: 'Admin access code',
+        description: 'Admins enter this code every time they sign in, after their email and password. Give it only to the admins you create.',
+        envName: 'ADMIN_SIGNUP_CODE',
+        noneLabel: 'Not set: admins sign in without a code',
+        saved: 'Admin access code updated. Tell your admins the new code.',
+        lettersAndDigits: false,
+    },
+    superAdmin: {
+        endpoint: '/super-admin/login-code',
+        title: 'Super Admin access code',
+        description: 'The only thing needed to sign in as Super Admin: no email or password. Keep it private.',
+        envName: 'SUPERADMIN_LOGIN_CODE',
+        noneLabel: 'Not set: the Super Admin signs in with email and password',
+        saved: 'Super Admin access code updated. Use it the next time you sign in.',
+        lettersAndDigits: true,
+    },
 };
 
-/**
- * Lets the super admin replace the code that unlocks Admin / Super Admin
- * sign-up. The server stores it hashed and never sends it back, so the
- * current code cannot be displayed, only replaced.
- */
-const SignupCodeSettings = () => {
+/** Lets the Super Admin replace one of the access codes. */
+const SignupCodeSettings = ({ kind = 'admin' }) => {
+    const cfg = CODES[kind];
+    const SOURCE_LABEL = { console: 'Set from this console', environment: `Server setting (${cfg.envName})`, none: cfg.noneLabel };
     const [status, setStatus] = useState(null);
     const [code, setCode] = useState('');
     const [confirm, setConfirm] = useState('');
@@ -25,31 +40,37 @@ const SignupCodeSettings = () => {
 
     const load = async () => {
         try {
-            const res = await axios.get('/super-admin/signup-code');
+            const res = await axios.get(cfg.endpoint);
             setStatus(res.data.data);
         } catch {
             setStatus(null);
         }
     };
 
-    useEffect(() => { load(); }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    useEffect(() => { load(); }, [kind]);
 
-    const tooShort = code.length > 0 && code.trim().length < MIN_LENGTH;
+    // Same rules as the server (services/superAdminAccess.js, adminCodeService.js).
+    const value = code.trim();
+    const problem = !code ? null
+        : value.length < MIN_LENGTH ? `Use at least ${MIN_LENGTH} characters.`
+        : cfg.lettersAndDigits && !(/[A-Za-z]/.test(value) && /\d/.test(value)) ? 'The access code must contain letters and numbers.'
+        : null;
     const mismatch = confirm.length > 0 && confirm !== code;
-    const canSave = code.trim().length >= MIN_LENGTH && confirm === code && !saving;
+    const canSave = Boolean(code) && !problem && confirm === code && !saving;
 
     const save = async (e) => {
         e.preventDefault();
         if (!canSave) return;
         setSaving(true);
         try {
-            const res = await axios.put('/super-admin/signup-code', { code });
+            const res = await axios.put(cfg.endpoint, { code });
             setStatus(res.data.data);
             setCode('');
             setConfirm('');
-            toast.success('Admin signup code updated. Share it only with people who should become admins.');
+            toast.success(cfg.saved);
         } catch (err) {
-            toast.error(err.response?.data?.message || 'Could not update the signup code.');
+            toast.error(err.response?.data?.message || 'Could not update the code.');
         } finally {
             setSaving(false);
         }
@@ -62,10 +83,9 @@ const SignupCodeSettings = () => {
                     <KeyRound size={18} aria-hidden="true" />
                 </div>
                 <div>
-                    <h2 className="text-lg font-black text-fg">Admin signup code</h2>
+                    <h2 className="text-lg font-black text-fg">{cfg.title}</h2>
                     <p className="text-xs text-muted">
-                        Anyone signing up as Admin or Super Admin must enter this code. It is stored hashed,
-                        so it cannot be shown here, only replaced.
+                        {cfg.description} It is stored hashed, so it cannot be shown here, only replaced.
                     </p>
                 </div>
             </div>
@@ -87,17 +107,17 @@ const SignupCodeSettings = () => {
 
             <form onSubmit={save} className="space-y-4">
                 <Input
-                    id="new-signup-code"
+                    id={`new-${kind}-code`}
                     label="New code"
                     type="password"
                     autoComplete="new-password"
                     value={code}
                     onChange={(e) => setCode(e.target.value)}
-                    error={tooShort ? `Use at least ${MIN_LENGTH} characters.` : undefined}
-                    hint={`At least ${MIN_LENGTH} characters.`}
+                    error={problem || undefined}
+                    hint={`At least ${MIN_LENGTH} characters${cfg.lettersAndDigits ? ', with letters and numbers' : ''}.`}
                 />
                 <Input
-                    id="confirm-signup-code"
+                    id={`confirm-${kind}-code`}
                     label="Confirm new code"
                     type="password"
                     autoComplete="new-password"

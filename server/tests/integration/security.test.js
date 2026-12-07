@@ -25,21 +25,25 @@ describe('Signup roles', () => {
         expect(await User.findOne({ email: 'a0@test.com' })).toBeNull();
     });
 
-    test('admin and superadmin signup succeed with the correct code', async () => {
+    test('nobody can sign up as admin or superadmin, even with the code', async () => {
         const code = process.env.ADMIN_SIGNUP_CODE;
-        expect((await register({ name: 'Good Admin', email: 'a1@test.com', role: 'admin', adminCode: code })).status).toBe(201);
-        expect((await register({ name: 'Super One', email: 's1@test.com', role: 'superadmin', adminCode: code })).status).toBe(201);
-        expect((await User.findOne({ email: 'a1@test.com' })).role).toBe('admin');
-        expect((await User.findOne({ email: 's1@test.com' })).role).toBe('superadmin');
+        const a = await register({ name: 'Good Admin', email: 'a1@test.com', role: 'admin', adminCode: code });
+        const s = await register({ name: 'Super One', email: 's1@test.com', role: 'superadmin', adminCode: code });
+        expect(a.status).toBe(403);
+        expect(a.body.message).toBe('Admin accounts are created by the Super Admin.');
+        expect(s.status).toBe(403);
+        expect(await User.countDocuments({ email: { $in: ['a1@test.com', 's1@test.com'] } })).toBe(0);
     });
 });
 
 describe('Admin accounts are usable immediately', () => {
-    test('an admin who signs up with the code is verified and can sign in without email', async () => {
+    test('an admin the super admin creates is verified and can sign in at once', async () => {
         const code = process.env.ADMIN_SIGNUP_CODE;
-        const res = await register({ name: 'Direct Admin', email: 'direct@test.com', role: 'admin', adminCode: code });
+        const sa = await makeUser('superadmin');
+        const res = await api().post('/api/v1/super-admin/users').set(auth(sa.token))
+            .send({ name: 'Direct Admin', email: 'direct@test.com', password: PASSWORD, role: 'admin' });
         expect(res.status).toBe(201);
-        expect(res.body.user.isEmailVerified).toBe(true);
+        expect(res.body.data.isEmailVerified).toBe(true);
         const login = await api().post('/api/v1/auth/login').send({ email: 'direct@test.com', password: PASSWORD, adminCode: code });
         expect(login.status).toBe(200);
         expect(login.body.user.role).toBe('admin');

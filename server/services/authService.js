@@ -10,17 +10,33 @@ const { JWT_SECRET } = require('../middleware/authMiddleware');
 const { BadRequestError, UnauthorizedError, ForbiddenError, NotFoundError, ConflictError } = require('../utils/AppError');
 const { sendVerificationEmail } = require('./mailService');
 const adminCodeService = require('./adminCodeService');
+const superAdminAccess = require('./superAdminAccess');
+const { AppError } = require('../utils/AppError');
+
+const ELEVATED = (r) => r === 'admin' || r === 'superadmin';
 
 const googleClient = new OAuth2Client(env.GOOGLE_CLIENT_ID);
 
 class AuthService {
     async signup(userData) {
-        const { name, email, password, role, adminCode, category } = userData;
-
-        if (role === 'admin' || role === 'superadmin') {
-            // Throws 403 when the code is wrong or admin signup is disabled.
-            await adminCodeService.verify(adminCode);
+        // Admin accounts are created by the Super Admin from the console, and the
+        // Super Admin signs in with its access code; nobody can sign up as either.
+        if (ELEVATED(userData.role)) {
+            throw new ForbiddenError('Admin accounts are created by the Super Admin.');
         }
+        return this.createUser(userData);
+    }
+
+    /** Used by the Super Admin console: the account is ready to use at once. */
+    async createAccountByAdmin({ name, email, password, role, category }) {
+        if (!['customer', 'provider', 'admin'].includes(role)) {
+            throw new BadRequestError('Role must be customer, provider or admin.');
+        }
+        return this.createUser({ name, email, password, role, category }, { verified: true });
+    }
+
+    async createUser(userData, { verified = false } = {}) {
+        const { name, email, password, role, category } = userData;
 
         const normalizedEmail = email.toLowerCase().trim();
         const existingUser = await User.findOne({ email: normalizedEmail });
@@ -34,7 +50,7 @@ class AuthService {
         // code, and deployments without SMTP can turn verification off
         // (EMAIL_VERIFICATION_REQUIRED=false). Otherwise nobody could ever
         // verify an email that is never delivered, and so never sign in.
-        const autoVerify = !env.emailVerificationRequired || role === 'admin' || role === 'superadmin';
+        const autoVerify = verified || !env.emailVerificationRequired || ELEVATED(role);
 
         const user = new User({
             name,
@@ -78,6 +94,26 @@ class AuthService {
         return user;
     }
 
+    /** Once code sign-in is set up, the Super Admin uses the code only. */
+    async refuseSuperAdminPassword(user) {
+        if (user.role === 'superadmin' && (await superAdminAccess.isConfigured())) {
+            throw new AppError('The Super Admin signs in with the access code.', 403, 'SUPERADMIN_USE_CODE');
+        }
+    }
+
+    async superAdminSignIn(code, ipAddress) {
+        const user = await superAdminAccess.signIn(code, ipAddress);
+        return this.session(user);
+    }
+
+    session(user) {
+        return {
+            token: this.generateToken({ id: user._id, role: user.role }),
+            refreshToken: this.generateRefreshToken({ id: user._id, role: user.role }),
+            user: { id: user._id, name: user.name, email: user.email, role: user.role, isEmailVerified: user.isEmailVerified, locale: user.locale },
+        };
+    }
+
     // Access and refresh tokens share a secret, so each carries a `typ` claim.
     // Without it a long-lived refresh token is accepted as an access token,
     // which makes the short access-token lifetime meaningless.
@@ -117,6 +153,10 @@ class AuthService {
         if (!user.isEmailVerified) {
             throw new ForbiddenError('Please verify your email address before logging in. Check your inbox for the verification link.');
         }
+
+        // Checked only after the password matched, so this never reveals which
+        // email belongs to the Super Admin.
+        await this.refuseSuperAdminPassword(user);
 
         if (user.role === 'admin' || user.role === 'superadmin') {
             await adminCodeService.verifyForSignIn(adminCode);
@@ -230,6 +270,7 @@ class AuthService {
         });
 
         if (user) {
+            await this.refuseSuperAdminPassword(user);
             // Admin-level accounts need the access code with Google too.
             if (user.role === 'admin' || user.role === 'superadmin') {
                 await adminCodeService.verifyForSignIn(adminCode);
@@ -238,12 +279,8 @@ class AuthService {
             user.isEmailVerified = true; // Email verified by Google
             await user.save();
         } else {
-            const validRoles = ['customer', 'provider', 'admin', 'superadmin'];
-            const userRole = validRoles.includes(role) ? role : 'customer';
-            if (userRole === 'admin' || userRole === 'superadmin') {
-                // Creating an admin-level account with Google needs the signup code.
-                await adminCodeService.verify(adminCode);
-            }
+            if (ELEVATED(role)) throw new ForbiddenError('Admin accounts are created by the Super Admin.');
+            const userRole = role === 'provider' ? 'provider' : 'customer';
 
             user = new User({
                 name: name || 'Google User',

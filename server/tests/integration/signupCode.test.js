@@ -4,7 +4,6 @@ const { api, makeUser, auth, PASSWORD } = require('../helpers');
 const AuditLog = require('../../models/AuditLog');
 const PlatformSetting = require('../../models/PlatformSetting');
 
-const register = (body) => api().post('/api/v1/auth/register').send({ password: PASSWORD, ...body });
 const NEW_CODE = 'Console-Code-2026';
 
 describe('Super admin can change the admin signup code', () => {
@@ -18,6 +17,7 @@ describe('Super admin can change the admin signup code', () => {
 
     test('a new code replaces the environment code and is stored hashed', async () => {
         const sa = await makeUser('superadmin');
+        const admin = await makeUser('admin');
         const res = await api().put('/api/v1/super-admin/signup-code').set(auth(sa.token)).send({ code: NEW_CODE });
         expect(res.status).toBe(200);
         expect(res.body.data.source).toBe('console');
@@ -26,9 +26,10 @@ describe('Super admin can change the admin signup code', () => {
         const stored = await PlatformSetting.findOne({ key: 'adminSignupCodeHash' });
         expect(stored.value).not.toBe(NEW_CODE);
 
-        // The old environment code no longer works; the new one does.
-        expect((await register({ name: 'Old', email: 'old@test.com', role: 'admin', adminCode: 'env-admin-code-123' })).status).toBe(403);
-        expect((await register({ name: 'New', email: 'new@test.com', role: 'superadmin', adminCode: NEW_CODE })).status).toBe(201);
+        // Admins now need the new code to sign in; the old environment code no longer works.
+        const signIn = (adminCode) => api().post('/api/v1/auth/login').send({ email: admin.email, password: PASSWORD, adminCode });
+        expect((await signIn('env-admin-code-123')).status).toBe(403);
+        expect((await signIn(NEW_CODE)).status).toBe(200);
 
         const log = await AuditLog.findOne({ action: 'ADMIN_SIGNUP_CODE_CHANGED' });
         expect(log).toBeTruthy();

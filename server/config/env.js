@@ -35,6 +35,11 @@ const schema = z.object({
     // Secret code that unlocks self-signup for admin / superadmin accounts.
     // Leave unset to disable elevated self-signup entirely.
     ADMIN_SIGNUP_CODE: z.string().trim().optional(),
+    // The Super Admin's sign-in code (no email or password). Can be replaced from
+    // the console, which then takes precedence. Unset: code sign-in is off.
+    SUPERADMIN_LOGIN_CODE: z.string().trim().optional(),
+    // Email given to the Super Admin account if code sign-in has to create it.
+    SUPERADMIN_EMAIL: z.string().trim().email().optional(),
     // Set to 'false' to skip email verification (for deployments with no SMTP).
     EMAIL_VERIFICATION_REQUIRED: z.string().trim().optional(),
     // 'lax' (default), 'strict' or 'none'; see utils/authCookies.js

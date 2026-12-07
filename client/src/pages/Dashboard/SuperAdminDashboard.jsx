@@ -36,7 +36,7 @@ const TABS = [
     { id: 'providers', label: 'Providers', icon: Users },
     { id: 'audit', label: 'Audit Log', icon: ScrollText },
     { id: 'health', label: 'Health', icon: Activity },
-    { id: 'settings', label: 'Settings', icon: KeyRound },
+    { id: 'settings', label: 'Access codes', icon: KeyRound },
 ];
 
 const HEALTH_POLL_MS = 15000;
@@ -303,7 +303,7 @@ export default function SuperAdminDashboard({ user }) {
                     {tab === 'disputes' && <DisputeResolutionCenter disputes={disputes} onResolve={resolveDispute} busyId={busyId} />}
                     {tab === 'providers' && <ProviderGovernance providers={providers} onGovern={govern} busyId={busyId} />}
                     {tab === 'audit' && <GlobalAuditLogs logs={logs} />}
-                    {tab === 'settings' && <SignupCodeSettings />}
+                    {tab === 'settings' && <div className="space-y-6"><SignupCodeSettings kind="superAdmin" /><SignupCodeSettings kind="admin" /></div>}
                     {tab === 'health' && (
                         <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
                             <div className="xl:col-span-2">

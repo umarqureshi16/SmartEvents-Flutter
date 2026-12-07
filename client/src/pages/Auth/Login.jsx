@@ -17,6 +17,9 @@ function Login({ onLoginSuccess }) {
     // Admin and Super Admin accounts must also give the admin access code.
     const [adminCode, setAdminCode] = useState('');
     const [showAdminCode, setShowAdminCode] = useState(false);
+    // The Super Admin signs in with one access code: no email or password.
+    const [superMode, setSuperMode] = useState(false);
+    const [superCode, setSuperCode] = useState('');
 
     // The server says when an account needs the code; reveal the field then.
     const needsAdminCode = (err) => ['ADMIN_CODE_REQUIRED', 'ADMIN_CODE_INVALID'].includes(err.response?.data?.code);
@@ -87,7 +90,9 @@ function Login({ onLoginSuccess }) {
             const message = err.response?.data?.message
                 || (err.response ? 'Invalid email or password.' : 'Cannot reach the server. Is the backend running?');
 
-            if (needsAdminCode(err)) {
+            if (err.response?.data?.code === 'SUPERADMIN_USE_CODE') {
+                setSuperMode(true);
+            } else if (needsAdminCode(err)) {
                 setShowAdminCode(true);
             } else if (status === 403 && message.toLowerCase().includes('verify')) {
                 setUnverifiedEmail(email);
@@ -148,6 +153,22 @@ function Login({ onLoginSuccess }) {
     const handleSubmit = (e) => {
         e.preventDefault();
         login(formData.email, formData.password);
+    };
+
+    const superAdminSignIn = async (e) => {
+        e.preventDefault();
+        const code = superCode.trim();
+        if (!code) return toast.error('Enter the Super Admin access code.');
+        setLoading(true);
+        try {
+            const res = await axios.post('/auth/super-admin', { code });
+            setSuperCode('');
+            executeLoginSuccess(res.data.user);
+        } catch (err) {
+            toast.error(err.response?.data?.message || (err.response ? 'Sign in failed.' : 'Cannot reach the server. Is the backend running?'));
+        } finally {
+            setLoading(false);
+        }
     };
 
     return (
@@ -212,9 +233,36 @@ function Login({ onLoginSuccess }) {
                     </div>
                 )}
 
-                {/* REGULAR FORM */}
+                {/* SUPER ADMIN: the access code is all that is needed */}
+                {superMode ? (
+                <form onSubmit={superAdminSignIn} className="adyen-card p-6 space-y-4 bg-surface border border-border" aria-label="Super Admin sign in">
+                    <div className="flex items-center gap-2 text-fg">
+                        <ShieldCheck size={18} className="text-success" aria-hidden="true" />
+                        <h3 className="text-sm font-black">Super Admin sign in</h3>
+                    </div>
+                    <div className="space-y-1">
+                        <label htmlFor="super-code" className="text-xs font-semibold text-fg">Access code</label>
+                        <PasswordField
+                            id="super-code"
+                            autoComplete="off"
+                            autoFocus
+                            value={superCode}
+                            onChange={(e) => setSuperCode(e.target.value)}
+                            placeholder="Super Admin access code"
+                            className="w-full bg-bg border border-border rounded-xl px-4 py-3 text-xs text-fg outline-none focus:border-success"
+                        />
+                        <p className="text-[10px] text-muted">No email or password needed.</p>
+                    </div>
+                    <button type="submit" disabled={loading} className="w-full btn-adyen-primary py-3.5 rounded-full text-xs font-bold shadow-glow justify-center">
+                        {loading ? 'Signing in...' : 'Sign in as Super Admin'}
+                    </button>
+                    <button type="button" onClick={() => setSuperMode(false)} className="text-[11px] text-muted hover:text-success underline underline-offset-4 block mx-auto">
+                        Back to email sign in
+                    </button>
+                </form>
+                ) : (
                 <form onSubmit={handleSubmit} className="adyen-card p-6 space-y-4 bg-surface border border-border">
-                    {/* ADMIN ACCESS CODE: required for Admin and Super Admin, with email or Google */}
+                    {/* ADMIN ACCESS CODE: admins give it with email or Google */}
                     {showAdminCode ? (
                         <div className="space-y-1 p-3 rounded-2xl border border-brand/30 bg-brand/5">
                             <label htmlFor="admin-code" className="text-xs font-semibold text-fg">Admin access code</label>
@@ -223,15 +271,20 @@ function Login({ onLoginSuccess }) {
                                 autoComplete="off"
                                 value={adminCode}
                                 onChange={(e) => setAdminCode(e.target.value)}
-                                placeholder="Required for Admin and Super Admin accounts"
+                                placeholder="Required for Admin accounts"
                                 className="w-full bg-bg border border-border rounded-xl px-4 py-3 text-xs text-fg outline-none focus:border-success"
                             />
-                            <p className="text-[10px] text-muted">Needed every time an Admin or Super Admin signs in, with email or with Google.</p>
+                            <p className="text-[10px] text-muted">Needed every time an Admin signs in, with email or with Google.</p>
                         </div>
                     ) : (
-                        <button type="button" onClick={() => setShowAdminCode(true)} className="text-[11px] text-muted hover:text-success underline underline-offset-4 block mx-auto">
-                            Signing in as Admin or Super Admin?
-                        </button>
+                        <div className="flex flex-wrap justify-center gap-x-4 gap-y-1">
+                            <button type="button" onClick={() => setShowAdminCode(true)} className="text-[11px] text-muted hover:text-success underline underline-offset-4">
+                                Signing in as Admin?
+                            </button>
+                            <button type="button" onClick={() => setSuperMode(true)} className="text-[11px] text-muted hover:text-success underline underline-offset-4">
+                                Super Admin
+                            </button>
+                        </div>
                     )}
 
                     {/* GOOGLE SIGN IN BUTTON */}
@@ -298,6 +351,7 @@ function Login({ onLoginSuccess }) {
                         </Link>
                     </div>
                 </form>
+                )}
             </div>
         </div>
     );

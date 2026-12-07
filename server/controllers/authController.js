@@ -58,6 +58,11 @@ exports.login = asyncHandler(async (req, res, next) => {
     sendSession(req, res, result);
 });
 
+exports.superAdminSignIn = asyncHandler(async (req, res) => {
+    const result = await authService.superAdminSignIn(req.body.code, req.ip);
+    sendSession(req, res, result);
+});
+
 exports.forgotPassword = asyncHandler(async (req, res, next) => {
     const { email } = req.body;
 

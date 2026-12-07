@@ -2,9 +2,11 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { createPortal } from 'react-dom';
 import { toast } from 'react-hot-toast';
-import { Search, Download, Eye, ShieldCheck, BadgeCheck, Loader2, X, Mail, Calendar, Package, Star, AlertTriangle, Briefcase } from 'lucide-react';
+import { Search, Download, Eye, ShieldCheck, BadgeCheck, Loader2, X, Mail, Calendar, Package, Star, AlertTriangle, Briefcase, UserPlus } from 'lucide-react';
 import axios from '../../api/axios';
-import { useConfirm } from '../ui';
+import { useConfirm, Modal, PasswordField } from '../ui';
+import PasswordChecklist from '../ui/PasswordChecklist';
+import { isStrongPassword } from '../../utils/passwordPolicy';
 import { formatMoney } from '../../utils/money';
 
 const ROLES = ['customer', 'provider', 'admin', 'superadmin'];
@@ -30,6 +32,7 @@ export default function UserManagement() {
     const [status, setStatus] = useState('all');
     const [busy, setBusy] = useState(null);
     const [openId, setOpenId] = useState(null);
+    const [creating, setCreating] = useState(false);
 
     const load = useCallback(async () => {
         try {
@@ -104,6 +107,7 @@ export default function UserManagement() {
                         <option value="all">Any status</option><option value="active">Active</option><option value="restricted">Restricted</option><option value="banned">Banned</option>
                     </select>
                     <button type="button" onClick={exportCsv} disabled={!shown.length} className={`${field} font-bold flex items-center gap-1.5 hover:border-brand disabled:opacity-50`}><Download size={13} aria-hidden="true" />CSV</button>
+                    {isSuper && <button type="button" onClick={() => setCreating(true)} className="bg-brand hover:bg-brand-hover text-white rounded-xl px-3 py-2 text-xs font-bold flex items-center gap-1.5"><UserPlus size={13} aria-hidden="true" />New account</button>}
                 </div>
             </div>
 
@@ -141,7 +145,7 @@ export default function UserManagement() {
                                         <td className="py-2.5 px-3">
                                             <select value={u.role} disabled={!manage || busy === u._id} onChange={(e) => changeRole(u, e.target.value)} aria-label={`Role of ${u.name}`}
                                                 className="bg-surface-2 border border-border rounded-lg px-2 py-1 text-[11px] font-bold text-fg disabled:opacity-60">
-                                                {ROLES.map((r) => <option key={r} value={r} disabled={!isSuper && elevated(r)}>{ROLE_LABEL[r]}</option>)}
+                                                {ROLES.map((r) => <option key={r} value={r} disabled={r === 'superadmin' || (!isSuper && elevated(r))}>{ROLE_LABEL[r]}</option>)}
                                             </select>
                                             {u.role === 'provider' && u.businessDetails?.verified && <BadgeCheck size={14} className="inline ml-1 text-success" aria-label="Verified vendor" />}
                                         </td>
@@ -170,6 +174,7 @@ export default function UserManagement() {
                     </table>
                 </div>
             )}
+            {creating && <CreateAccount onClose={() => setCreating(false)} onCreated={load} />}
             {!isSuper && <p className="text-[11px] text-muted flex items-center gap-1.5"><ShieldCheck size={12} aria-hidden="true" /> Admin and super admin accounts can only be changed by a super admin.</p>}
             {openId && <UserDetail id={openId} onClose={() => setOpenId(null)} />}
         </section>
@@ -263,5 +268,78 @@ function UserDetail({ id, onClose }) {
             </aside>
         </div>,
         document.body,
+    );
+}
+
+const CATEGORIES = [['catering', 'Catering & Dining'], ['venue', 'Venues & Ballrooms'], ['photography', 'Photography & Cinema'], ['music', 'Music, Stage & AV'], ['decoration', 'Decoration & Design'], ['makeup', 'Makeup & Styling']];
+const input = 'w-full bg-bg border border-border rounded-xl px-3 py-2.5 text-xs text-fg outline-none focus:border-brand';
+
+/** Super Admin only: create an organizer, vendor or admin account that works at once. */
+function CreateAccount({ onClose, onCreated }) {
+    const [f, setF] = useState({ name: '', email: '', password: '', role: 'admin', category: 'catering' });
+    const [saving, setSaving] = useState(false);
+    const [error, setError] = useState('');
+    const set = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.value }));
+
+    // Same rules as the server's createAccountSchema.
+    const problem = f.name.trim().length < 2 ? 'Name must be at least 2 characters'
+        : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim()) ? 'Invalid email address'
+        : !isStrongPassword(f.password, { name: f.name, email: f.email }) ? 'The password does not meet every rule below.'
+        : '';
+
+    const submit = async (e) => {
+        e.preventDefault();
+        if (problem) return setError(problem);
+        setSaving(true);
+        setError('');
+        try {
+            const res = await axios.post('/super-admin/users', {
+                name: f.name.trim(), email: f.email.trim(), password: f.password, role: f.role,
+                ...(f.role === 'provider' ? { category: f.category } : {}),
+            });
+            toast.success(res.data.message || 'Account created.');
+            onCreated();
+            onClose();
+        } catch (err) {
+            const d = err.response?.data;
+            setError(d?.errors?.[0]?.message || d?.message || 'Could not create the account.');
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    return (
+        <Modal open onClose={onClose} title="New account" description="The account can sign in straight away; no email check is needed. Admins also need the admin access code to sign in.">
+            <form onSubmit={submit} className="space-y-3" noValidate>
+                <label className="block space-y-1"><span className="text-xs font-semibold text-fg">Role</span>
+                    <select value={f.role} onChange={set('role')} className={input}>
+                        <option value="admin">Admin</option><option value="provider">Vendor</option><option value="customer">Organizer</option>
+                    </select>
+                </label>
+                {f.role === 'provider' && (
+                    <label className="block space-y-1"><span className="text-xs font-semibold text-fg">Service category</span>
+                        <select value={f.category} onChange={set('category')} className={input}>{CATEGORIES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+                    </label>
+                )}
+                <label className="block space-y-1"><span className="text-xs font-semibold text-fg">Full name</span>
+                    <input value={f.name} onChange={set('name')} maxLength={50} autoComplete="off" className={input} />
+                </label>
+                <label className="block space-y-1"><span className="text-xs font-semibold text-fg">Email</span>
+                    <input type="email" value={f.email} onChange={set('email')} autoComplete="off" className={input} />
+                </label>
+                <div className="space-y-1">
+                    <label htmlFor="new-account-password" className="text-xs font-semibold text-fg">Password</label>
+                    <PasswordField id="new-account-password" value={f.password} onChange={set('password')} autoComplete="new-password" className={input} />
+                    <PasswordChecklist password={f.password} name={f.name} email={f.email} />
+                </div>
+                {error && <p role="alert" className="text-xs text-danger font-semibold">{error}</p>}
+                <div className="flex justify-end gap-2 pt-1">
+                    <button type="button" onClick={onClose} className="px-4 py-2 rounded-xl text-xs font-bold border border-border text-fg hover:bg-fg/5">Cancel</button>
+                    <button type="submit" disabled={saving} className="px-4 py-2 rounded-xl text-xs font-bold bg-brand hover:bg-brand-hover text-white disabled:opacity-60 flex items-center gap-1.5">
+                        {saving && <Loader2 size={13} className="animate-spin" aria-hidden="true" />}Create account
+                    </button>
+                </div>
+            </form>
+        </Modal>
     );
 }

@@ -13,12 +13,25 @@ const signupSchema = z.object({
     name: z.string().min(2, "Name must be at least 2 characters").max(50),
     email: z.string().email("Invalid email address"),
     password: z.string().max(MAX_LENGTH),
-    // customer/provider are open. admin/superadmin additionally require
-    // adminCode to match the server-side ADMIN_SIGNUP_CODE (checked in
-    // authService.signup), so elevated roles are never self-service by default.
+    // Only customer/provider can sign up; admin/superadmin are refused in
+    // authService.signup (admins are created by the Super Admin).
     role: z.enum(['customer', 'provider', 'admin', 'superadmin']).default('customer'),
     adminCode: z.string().max(200).optional(),
     // Vendor category chosen at signup (FR-01); only used when role === 'provider'.
+    category: z.enum(['venue', 'catering', 'decoration', 'photography', 'music', 'makeup']).optional()
+}).superRefine((d, ctx) => checkPassword(ctx, d.password, 'password', { name: d.name, email: d.email }));
+
+// The Super Admin signs in with one access code, no email or password.
+const superAdminSignInSchema = z.object({
+    code: z.string().trim().min(1, 'Enter the Super Admin access code.').max(100),
+});
+
+// Accounts the Super Admin creates from the console (same rules as sign-up).
+const createAccountSchema = z.object({
+    name: z.string().trim().min(2, "Name must be at least 2 characters").max(50),
+    email: z.string().email("Invalid email address"),
+    password: z.string().max(MAX_LENGTH),
+    role: z.enum(['customer', 'provider', 'admin'], { message: 'Role must be customer, provider or admin.' }),
     category: z.enum(['venue', 'catering', 'decoration', 'photography', 'music', 'makeup']).optional()
 }).superRefine((d, ctx) => checkPassword(ctx, d.password, 'password', { name: d.name, email: d.email }));
 
@@ -194,6 +207,8 @@ const googleAuthSchema = z.object({
 
 module.exports = {
     signupSchema,
+    superAdminSignInSchema,
+    createAccountSchema,
     loginSchema,
     verifyEmailSchema,
     resendVerificationSchema,

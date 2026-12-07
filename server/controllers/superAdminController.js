@@ -6,6 +6,8 @@ const AuditLog = require('../models/AuditLog');
 const FraudRiskEngine = require('../services/fraudRiskEngine');
 const socketManager = require('../services/socketManager');
 const adminCodeService = require('../services/adminCodeService');
+const superAdminAccess = require('../services/superAdminAccess');
+const authService = require('../services/authService');
 const { asyncHandler } = require('../middleware/errors');
 const { BadRequestError, NotFoundError } = require('../utils/AppError');
 
@@ -182,6 +184,29 @@ class SuperAdminController {
     static changeSignupCode = asyncHandler(async (req, res) => {
         const data = await adminCodeService.change(req.body?.code, req.user.id, req.ip);
         res.json({ success: true, data, message: 'Admin signup code updated.' });
+    });
+
+    static getLoginCodeStatus = asyncHandler(async (req, res) => {
+        res.json({ success: true, data: await superAdminAccess.status() });
+    });
+
+    static changeLoginCode = asyncHandler(async (req, res) => {
+        const data = await superAdminAccess.change(req.body?.code, req.user.id, req.ip);
+        res.json({ success: true, data, message: 'Super Admin access code updated.' });
+    });
+
+    static createAccount = asyncHandler(async (req, res) => {
+        const user = await authService.createAccountByAdmin(req.body);
+        await AuditLog.create({
+            action: 'ACCOUNT_CREATED', actor: req.user.id, targetType: 'user', targetId: user._id,
+            severity: user.role === 'admin' ? 'critical' : 'info', ipAddress: req.ip,
+            metadata: { email: user.email, role: user.role },
+        });
+        res.status(201).json({
+            success: true,
+            message: `${user.name} can now sign in as ${user.role === 'provider' ? 'a vendor' : user.role === 'customer' ? 'an organizer' : 'an admin'}.`,
+            data: { id: user._id, name: user.name, email: user.email, role: user.role, status: user.status, isEmailVerified: user.isEmailVerified, createdAt: user.createdAt },
+        });
     });
 }
 

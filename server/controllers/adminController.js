@@ -86,6 +86,9 @@ exports.updateUserRole = asyncHandler(async (req, res) => {
     if (req.user.role !== 'superadmin' && (elevated(role) || elevated(target.role))) {
         throw new ForbiddenError('Only a superadmin can grant or change admin-level roles.');
     }
+    if (role === 'superadmin') {
+        throw new BadRequestError('There is only one Super Admin, who signs in with the access code.');
+    }
 
     const user = await User.findByIdAndUpdate(req.params.id, { role }, { new: true }).select('-password');
 

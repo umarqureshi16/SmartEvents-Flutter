@@ -116,10 +116,11 @@ describe('Role-based access control', () => {
             expect(res.status).toBe(403);
         });
 
-        it('lets a superadmin grant superadmin', async () => {
+        it('does not let anyone grant superadmin: there is one, reached with the access code', async () => {
             const res = await api().put(`/api/v1/admin/users/${customer.id}/role`)
                 .set(auth(superadmin.token)).send({ role: 'superadmin' });
-            expect(res.status).toBe(200);
+            expect(res.status).toBe(400);
+            expect(res.body.message).toBe('There is only one Super Admin, who signs in with the access code.');
         });
 
         it('rejects an unknown role value', async () => {

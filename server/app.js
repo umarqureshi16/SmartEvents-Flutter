@@ -66,6 +66,14 @@ function createApp() {
             keyGenerator: accountOrIpKey,
         });
         app.use('/api/v1/auth/login', strictAuthLimiter);
+        // One code guards the whole platform: 5 wrong tries per IP per 15 minutes,
+        // and 30 per hour across all IPs, so guessing it is not practical.
+        const codeTries = (max, windowMs, keyGenerator) => rateLimit({
+            windowMs, max, skipSuccessfulRequests: true, keyGenerator,
+            message: { success: false, message: 'Too many attempts. Please try again later.' },
+            standardHeaders: true, legacyHeaders: false,
+        });
+        app.use('/api/v1/auth/super-admin', codeTries(5, 15 * 60 * 1000, clientIp), codeTries(30, 60 * 60 * 1000, () => 'all'));
         app.use('/api/v1/auth/forgot-password', strictAuthLimiter);
         app.use('/api/v1/auth/reset-password', strictAuthLimiter);
         app.use('/api/v1/auth/resend-verification', strictAuthLimiter);

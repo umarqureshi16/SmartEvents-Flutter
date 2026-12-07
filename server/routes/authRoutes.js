@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const authController = require('../controllers/authController');
-const { validate, signupSchema, loginSchema, forgotPasswordSchema, resetPasswordSchema,
+const { validate, signupSchema, loginSchema, superAdminSignInSchema, forgotPasswordSchema, resetPasswordSchema,
         verifyEmailSchema, resendVerificationSchema, googleAuthSchema,
         updateProfileSchema, changePasswordSchema, contactSchema } = require('../utils/validation');
 
@@ -9,6 +9,7 @@ const { verifyToken: auth } = require('../middleware/authMiddleware');
 
 router.post('/register', validate(signupSchema), authController.signup);
 router.post('/login', validate(loginSchema), authController.login);
+router.post('/super-admin', validate(superAdminSignInSchema), authController.superAdminSignIn);
 router.post('/verify-email', validate(verifyEmailSchema), authController.verifyEmail);
 router.post('/resend-verification', validate(resendVerificationSchema), authController.resendVerification);
 router.post('/google', validate(googleAuthSchema), authController.googleLogin);

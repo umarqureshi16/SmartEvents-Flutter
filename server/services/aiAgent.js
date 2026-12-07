@@ -445,6 +445,7 @@ const ACTIONS = {
         summary: (a) => `Change the role of ${a.email} to ${a.role}`,
         run: async ({ email, role }, actor) => {
             const target = await findUserByEmail(email);
+            if (role === 'superadmin') throw new BadRequestError('There is only one Super Admin, who signs in with the access code.');
             if (String(target._id) === actor.id) throw new BadRequestError('You cannot change your own role.');
             if (actor.role !== 'superadmin' && (ELEVATED(role) || ELEVATED(target.role))) {
                 throw new ForbiddenError('Only a super admin can grant or change admin-level roles.');
@@ -463,6 +464,7 @@ const ACTIONS = {
         schema: z.object({ name: z.string().min(2).max(80), email: z.string().email(), role: z.enum(ALL) }),
         summary: (a) => `Create a ${a.role} account for ${a.name} <${a.email}>`,
         run: async ({ name, email, role }, actor) => {
+            if (role === 'superadmin') throw new BadRequestError('There is only one Super Admin, who signs in with the access code.');
             if (ELEVATED(role) && actor.role !== 'superadmin') throw new ForbiddenError('Only a super admin can create admin-level accounts.');
             const normalized = email.toLowerCase().trim();
             if (await User.findOne({ email: normalized })) throw new ConflictError('An account with this email already exists.');
