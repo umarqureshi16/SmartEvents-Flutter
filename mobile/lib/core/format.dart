@@ -61,7 +61,8 @@ class Money {
   static int fromBase(num? usd) => ((usd ?? 0) * rate).round();
 
   /// The user's currency (typed) -> dollars, for sending to the server.
-  static num toBase(num local) => (local / rate * 100).round() / 100;
+  // Four decimals so a typed amount comes back exactly (Rs 300,000 stays 300,000).
+  static num toBase(num local) => (local / rate * 10000).round() / 10000;
 
   /// A round step of about 50 dollars in the user's currency (for +/- buttons).
   static int get step {

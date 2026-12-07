@@ -23,4 +23,15 @@ void main() {
     Money.setCountry(null);
     expect(Money.currency, 'PKR');
   });
+
+  test('a typed price comes back exactly at any rate (no Rs 299,999 for 300,000)', () {
+    Money.loadRates({
+      'rates': {'USD': 1, 'PKR': 276.42},
+      'countries': {'PK': {'currency': 'PKR'}},
+    });
+    Money.setCountry('PK');
+    for (final n in [300000, 85000, 1250, 999999]) {
+      expect(Money.fromBase(Money.toBase(n)), n);
+    }
+  });
 }

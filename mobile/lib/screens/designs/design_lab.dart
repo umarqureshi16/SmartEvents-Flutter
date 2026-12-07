@@ -364,7 +364,7 @@ class DesignLabScreen extends StatefulWidget {
 const _artboards = {'stage': (1920, 1080, 'Stage (16:9)'), 'square': (1080, 1080, 'Square'), 'story': (1080, 1920, 'Story (9:16)'), 'a4': (1240, 1754, 'A4 page')};
 
 class _DesignLabScreenState extends State<DesignLabScreen> with SingleTickerProviderStateMixin {
-  late final _tabs = TabController(length: 3, vsync: this);
+  late final _tabs = TabController(length: 4, vsync: this);
   final _canvasKey = GlobalKey();
   String _title = 'Design lab';
   List<Map<String, dynamic>> _pins = [];
@@ -383,6 +383,13 @@ class _DesignLabScreenState extends State<DesignLabScreen> with SingleTickerProv
   List<String> _queries = [];
   int _page = 1;
   bool _searching = false;
+
+  // AI kit: the AI suggests pieces, a palette and tips; pictures per piece load on their own.
+  final _kitForm = GlobalKey<FormState>();
+  final _idea = TextEditingController();
+  Map<String, dynamic>? _kit;
+  final Map<String, List<Map<String, dynamic>>> _kitPics = {};
+  bool _kitLoading = false;
 
   String get _base => '/designs/boards/${widget.kind}/${widget.id}';
   List<Map<String, dynamic>> get _layers => (_doc['layers'] as List).cast<Map<String, dynamic>>();
@@ -439,6 +446,40 @@ class _DesignLabScreenState extends State<DesignLabScreen> with SingleTickerProv
     }
   }
 
+  Future<void> _makeKit() async {
+    if (!_kitForm.currentState!.validate()) return;
+    setState(() => _kitLoading = true);
+    try {
+      final r = await Api.instance.post('/designs/kit', {
+        'eventType': _eventType.text.trim(),
+        if (_themeQ.text.trim().isNotEmpty) 'theme': _themeQ.text.trim(),
+        if (_idea.text.trim().isNotEmpty) 'idea': _idea.text.trim(),
+      });
+      final kit = _m(r['data']);
+      setState(() {
+        _kit = kit;
+        _kitPics.clear();
+      });
+      for (final piece in _l(kit['pieces'])) {
+        _loadKitPictures('${piece['query']}');
+      }
+    } catch (e) {
+      if (mounted) showMessage(context, Api.messageOf(e), error: true);
+    } finally {
+      if (mounted) setState(() => _kitLoading = false);
+    }
+  }
+
+  /// Each piece's pictures load on their own, so the suggestions show at once.
+  Future<void> _loadKitPictures(String q) async {
+    List<Map<String, dynamic>> pics = [];
+    try {
+      final res = await Api.instance.get('/designs/kit/pictures', query: {'q': q});
+      pics = _l(_m(res['data'])['pictures']);
+    } catch (_) {}
+    if (mounted) setState(() => _kitPics[q] = pics);
+  }
+
   bool _pinned(Map<String, dynamic> r) => _pins.any((p) => p['id'] == r['id']);
 
   Future<void> _togglePin(Map<String, dynamic> r) async {
@@ -480,7 +521,7 @@ class _DesignLabScreenState extends State<DesignLabScreen> with SingleTickerProv
     if (_layers.length >= 400) return showMessage(context, 'A canvas holds up to 400 layers.', error: true);
     _commit(() => _layers.add(l));
     setState(() => _selected = '${l['id']}');
-    _tabs.animateTo(2);
+    _tabs.animateTo(3);
   }
 
   void _addPicture(Map<String, dynamic> r) {
@@ -577,11 +618,11 @@ class _DesignLabScreenState extends State<DesignLabScreen> with SingleTickerProv
             IconButton(tooltip: 'Save', onPressed: _saving ? null : _save, icon: Icon(_dirty ? Icons.save_rounded : Icons.cloud_done_rounded)),
             IconButton(tooltip: 'Save with picture', onPressed: _saving ? null : _export, icon: const Icon(Icons.image_rounded)),
           ],
-          bottom: TabBar(controller: _tabs, tabs: [const Tab(text: 'Ideas'), Tab(text: 'Pinned (${_pins.length})'), const Tab(text: 'Canvas')]),
+          bottom: TabBar(controller: _tabs, isScrollable: true, tabAlignment: TabAlignment.start, tabs: [const Tab(text: 'AI kit'), const Tab(text: 'Ideas'), Tab(text: 'Pinned (${_pins.length})'), const Tab(text: 'Canvas')]),
         ),
         body: !_loaded
             ? const LoadingList(count: 3, height: 120)
-            : TabBarView(controller: _tabs, physics: const NeverScrollableScrollPhysics(), children: [_ideas(), _pinnedView(), _canvasView()]),
+            : TabBarView(controller: _tabs, physics: const NeverScrollableScrollPhysics(), children: [_kitView(), _ideas(), _pinnedView(), _canvasView()]),
       ),
     );
   }
@@ -590,8 +631,10 @@ class _DesignLabScreenState extends State<DesignLabScreen> with SingleTickerProv
         padding: const EdgeInsets.all(12),
         gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 220, mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 0.9),
         itemCount: items.length,
-        itemBuilder: (_, i) {
-          final r = items[i];
+        itemBuilder: (_, i) => _pictureTile(items[i]),
+      );
+
+  Widget _pictureTile(Map<String, dynamic> r) {
           final pinned = _pinned(r);
           return ClipRRect(
             borderRadius: BorderRadius.circular(16),
@@ -621,8 +664,121 @@ class _DesignLabScreenState extends State<DesignLabScreen> with SingleTickerProv
               ),
             ]),
           );
-        },
-      );
+  }
+
+  Widget _kitPieceRow(List<Map<String, dynamic>>? pics) {
+    final p = AppPalette.of(context);
+    if (pics == null) {
+      return ListView(scrollDirection: Axis.horizontal, children: const [ShimmerBox(width: 160, height: 150, radius: 16), SizedBox(width: 10), ShimmerBox(width: 160, height: 150, radius: 16)]);
+    }
+    if (pics.isEmpty) {
+      return Align(alignment: Alignment.centerLeft, child: Text('No pictures found for this piece.', style: TextStyle(color: p.muted, fontStyle: FontStyle.italic)));
+    }
+    return ListView.separated(
+      scrollDirection: Axis.horizontal,
+      itemCount: pics.length,
+      separatorBuilder: (_, _) => const SizedBox(width: 10),
+      itemBuilder: (_, i) => SizedBox(width: 160, child: _pictureTile(pics[i])),
+    );
+  }
+
+  /// The AI kit: the AI suggests the pieces to build for the theme, its colours
+  /// and tips, with pictures of each piece; the designer builds the design.
+  Widget _kitView() {
+    final p = AppPalette.of(context);
+    final kit = _kit;
+    return ListView(padding: const EdgeInsets.all(12), children: [
+      Form(
+        key: _kitForm,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(
+              child: TextFormField(
+                controller: _eventType,
+                maxLength: 40,
+                decoration: const InputDecoration(labelText: 'Event', hintText: 'Mehndi', isDense: true, counterText: ''),
+                validator: (v) => (v ?? '').trim().length < 2 ? 'Choose the event' : null,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: TextFormField(
+                controller: _themeQ,
+                maxLength: 60,
+                decoration: const InputDecoration(labelText: 'Theme', hintText: 'Mughal royal', isDense: true, counterText: ''),
+                validator: (v) => (v ?? '').trim().length > 60 ? 'Theme can be at most 60 characters' : null,
+              ),
+            ),
+          ]),
+          const SizedBox(height: 8),
+          TextFormField(
+            controller: _idea,
+            maxLength: 200,
+            decoration: const InputDecoration(labelText: 'Your idea (optional)', hintText: 'outdoor, swings, lots of marigold', isDense: true, counterText: ''),
+            validator: (v) => (v ?? '').trim().length > 200 ? 'Your idea can be at most 200 characters' : null,
+          ),
+          const SizedBox(height: 8),
+          FilledButton.icon(
+            onPressed: _kitLoading ? null : _makeKit,
+            icon: _kitLoading ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.auto_awesome_rounded),
+            label: Text(kit == null ? 'Suggest pieces and pictures' : 'Suggest again'),
+          ),
+          const SizedBox(height: 4),
+          Text('The AI only suggests. Add the pictures to the canvas as reference pieces and build your own design.', style: TextStyle(fontSize: 11, color: p.muted)),
+        ]),
+      ),
+      if (kit == null && !_kitLoading)
+        const Padding(
+          padding: EdgeInsets.only(top: 24),
+          child: EmptyState(icon: Icons.auto_awesome_rounded, title: 'Your design kit', message: 'Choose the event and a theme. You get the pieces a decorator would build, its colours, and pictures of each piece.'),
+        ),
+      if (kit != null) ...[
+        const SizedBox(height: 14),
+        if ('${kit['summary'] ?? ''}'.isNotEmpty) Text('${kit['summary']}', style: const TextStyle(fontWeight: FontWeight.w600)),
+        const SizedBox(height: 8),
+        Row(children: [
+          for (final c in (kit['palette'] as List? ?? []).map((e) => '$e'))
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: Tooltip(
+                  message: 'Use $c as the canvas background',
+                  child: InkWell(
+                    onTap: () => _commit(() => _doc['background'] = c),
+                    child: Container(height: 32, decoration: BoxDecoration(color: hexColor(c), borderRadius: BorderRadius.circular(8), border: Border.all(color: p.border))),
+                  ),
+                ),
+              ),
+            ),
+        ]),
+        const SizedBox(height: 4),
+        Text('Tap a colour to use it as the canvas background.', style: TextStyle(fontSize: 11, color: p.muted)),
+        for (final t in (kit['tips'] as List? ?? []).map((e) => '$e'))
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(Icons.lightbulb_outline_rounded, size: 14, color: p.warning),
+              const SizedBox(width: 6),
+              Expanded(child: Text(t, style: TextStyle(fontSize: 12, color: p.muted))),
+            ]),
+          ),
+        for (final piece in _l(kit['pieces'])) ...[
+          const SizedBox(height: 16),
+          Text('${piece['name']}'.toUpperCase(), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12, letterSpacing: 1)),
+          Text('${piece['tip']}', style: TextStyle(fontSize: 12, color: p.muted)),
+          const SizedBox(height: 8),
+          SizedBox(height: 150, child: _kitPieceRow(_kitPics['${piece['query']}'])),
+        ],
+        const SizedBox(height: 14),
+        Text(
+          kit['pictureSource'] == 'google'
+              ? 'Pictures come from Google Images and belong to their owners: use them as reference while you design, and do not publish them as your own work.'
+              : 'Pictures are openly licensed photos from Openverse; each shows its creator and licence. Credit them if you publish a design built from them.',
+          style: TextStyle(fontSize: 11, color: p.muted),
+        ),
+      ],
+    ]);
+  }
 
   Widget _ideas() => Column(children: [
         Padding(

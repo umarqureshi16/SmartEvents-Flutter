@@ -23,6 +23,7 @@ import 'screens/smartie/planning_tools.dart';
 import 'screens/smartie/smartie_screen.dart';
 import 'screens/tickets/tickets_screen.dart';
 import 'screens/vendors/vendor_screens.dart';
+import 'screens/more/live_requests.dart';
 import 'state/app_state.dart';
 
 /// Logs each screen to Firebase Analytics.
@@ -90,6 +91,7 @@ GoRouter buildRouter(AppState app) {
       GoRoute(path: '/my-profile', name: 'my-profile', builder: (_, _) => const OrganizerProfileScreen()),
       GoRoute(path: '/organizer/:id', name: 'organizer', builder: (_, s) => OrganizerCardScreen(id: s.pathParameters['id']!)),
       GoRoute(path: '/planning', name: 'planning', builder: (_, _) => const PlanningToolsScreen()),
+      GoRoute(path: '/live-requests', name: 'live-requests', builder: (_, _) => const LiveRequestsScreen()),
       GoRoute(path: '/booking-design/:id', name: 'booking-design', builder: (_, s) => BookingDesignScreen(bookingId: s.pathParameters['id']!)),
       GoRoute(
         path: '/design-lab/:kind/:id',

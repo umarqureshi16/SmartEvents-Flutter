@@ -22,6 +22,7 @@ class SocketService {
   static const _events = [
     'offer-countered', 'offer-revised', 'offer-accepted', 'offer-rejected',
     'negotiation-message', 'design-updated', 'notification',
+    'live-request', 'live-offer', 'live-offer-accepted',
   ];
 
   io.Socket? _socket;

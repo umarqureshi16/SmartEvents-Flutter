@@ -74,6 +74,8 @@ class ProfileScreen extends StatelessWidget {
             if (u.isVendor) ...[
               tile(Icons.storefront_outlined, 'Business profile', subtitle: 'Name, category, location and cover', onTap: () => context.push('/business')),
               const Divider(indent: 56),
+              tile(Icons.radar_rounded, 'Requests near you', subtitle: 'Organizers nearby need a vendor now', onTap: () => context.push('/live-requests')),
+              const Divider(indent: 56),
               tile(Icons.event_available_outlined, 'My event listings', subtitle: 'Packages organizers can make offers on', onTap: () => context.push('/listings')),
               const Divider(indent: 56),
               tile(Icons.design_services_outlined, 'My services', subtitle: 'What you offer and the price', onTap: () => context.push('/services')),
@@ -91,6 +93,8 @@ class ProfileScreen extends StatelessWidget {
               tile(Icons.brush_rounded, 'Design Lab', subtitle: 'Inspiration and a canvas for your own designs', onTap: () => context.push('/design-lab/user/me')),
             ] else ...[
               tile(Icons.account_circle_outlined, 'My profile', subtitle: 'Your numbers, spending, reviews and interests', onTap: () => context.push('/my-profile')),
+              const Divider(indent: 56),
+              tile(Icons.radar_rounded, 'Live request', subtitle: 'Vendors nearby send you offers', onTap: () => context.push('/live-requests')),
               const Divider(indent: 56),
               tile(Icons.event_note_rounded, 'My events', subtitle: 'Plans over one or several days, with checklists', onTap: () => context.push('/events')),
               const Divider(indent: 56),
