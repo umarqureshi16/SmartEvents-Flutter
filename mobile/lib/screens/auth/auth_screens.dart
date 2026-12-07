@@ -106,10 +106,30 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _showAdmin = false;
   bool _unverified = false;
   String? _error;
+  // The Super Admin signs in with one access code, no email or password.
+  bool _superMode = false;
+  final _superCode = TextEditingController();
+
+  Future<void> _superSignIn() async {
+    final code = _superCode.text.trim();
+    if (code.isEmpty) return setState(() => _error = 'Enter the Super Admin access code.');
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await context.read<AppState>().signInSuperAdmin(code);
+    } catch (e) {
+      if (mounted) setState(() => _error = Api.messageOf(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   void _fail(Object e) {
     setState(() {
       _error = Api.messageOf(e);
+      if (e is ApiException && e.code == 'SUPERADMIN_USE_CODE') _superMode = true;
       if (_needsAdminCode(e)) _showAdmin = true;
       _unverified = e is ApiException && e.status == 403 && e.message.toLowerCase().contains('verif');
     });
@@ -157,7 +177,42 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   @override
+  void dispose() {
+    _email.dispose();
+    _password.dispose();
+    _adminCode.dispose();
+    _superCode.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    if (_superMode) {
+      return _AuthScaffold(
+        title: 'Super Admin',
+        subtitle: 'Sign in with your access code. No email or password needed.',
+        children: [
+          TextField(
+            controller: _superCode,
+            obscureText: true,
+            autofocus: true,
+            autocorrect: false,
+            enableSuggestions: false,
+            onSubmitted: (_) => _superSignIn(),
+            decoration: const InputDecoration(labelText: 'Access code', prefixIcon: Icon(Icons.shield_outlined)),
+          ),
+          const SizedBox(height: 14),
+          if (_error != null) _ErrorBanner(_error!),
+          const SizedBox(height: 14),
+          FilledButton(
+            onPressed: _busy ? null : _superSignIn,
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
+            child: _busy ? const _Spinner() : const Text('Sign in as Super Admin'),
+          ),
+          TextButton(onPressed: () => setState(() => (_superMode = false, _error = null)), child: const Text('Back to email sign in')),
+        ],
+      );
+    }
     return _AuthScaffold(
       title: 'Welcome back',
       subtitle: 'Sign in to see your bookings, offers and passes.',
@@ -201,7 +256,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   decoration: const InputDecoration(
                     labelText: 'Admin access code',
                     prefixIcon: Icon(Icons.admin_panel_settings_outlined),
-                    helperText: 'Needed for admin and super admin accounts',
+                    helperText: 'Needed for admin accounts',
                   ),
                   validator: (v) => (v ?? '').length > 200 ? 'The code is too long' : null,
                 ),
@@ -228,8 +283,10 @@ class _LoginScreenState extends State<LoginScreen> {
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
           child: _busy ? const _Spinner() : const Text('Sign in'),
         ),
-        if (!_showAdmin)
-          TextButton(onPressed: () => setState(() => _showAdmin = true), child: const Text('Admin? Enter your access code')),
+        Wrap(alignment: WrapAlignment.center, children: [
+          if (!_showAdmin) TextButton(onPressed: () => setState(() => _showAdmin = true), child: const Text('Admin? Enter your access code')),
+          TextButton(onPressed: () => setState(() => (_superMode = true, _error = null)), child: const Text('Super Admin')),
+        ]),
         TextButton(onPressed: () => context.pushReplacement('/register'), child: const Text('New here? Create an account')),
       ],
     );
@@ -247,7 +304,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
-  final _adminCode = TextEditingController();
   String _role = 'customer';
   String _category = 'decoration';
   bool _busy = false;
@@ -256,26 +312,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
   String? _error;
   String? _done;
 
-  bool get _elevated => _role == 'admin' || _role == 'superadmin';
-
   static const categories = {
     'venue': 'Venue', 'catering': 'Catering', 'decoration': 'Decoration',
     'photography': 'Photography', 'music': 'Music', 'makeup': 'Makeup',
   };
 
-  String? _adminCodeError() {
-    if (!_elevated) return null;
-    final c = _adminCode.text.trim();
-    if (c.isEmpty) return 'The admin signup code is required';
-    if (c.length > 200) return 'The code is too long';
-    return null;
-  }
-
   Future<void> _submit() async {
-    final codeError = _adminCodeError();
-    final valid = _form.currentState!.validate();
-    if (codeError != null) setState(() => _error = codeError);
-    if (!valid || codeError != null) return;
+    if (!_form.currentState!.validate()) return;
     setState(() {
       _busy = true;
       _error = null;
@@ -287,7 +330,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
             password: _password.text,
             role: _role,
             category: _category,
-            adminCode: _elevated ? _adminCode.text.trim() : null,
           );
       if (msg != null && mounted) setState(() => _done = msg);
     } catch (e) {
@@ -298,17 +340,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Future<void> _withGoogle() async {
-    final codeError = _adminCodeError();
-    if (codeError != null) {
-      setState(() => _error = '$codeError. Enter it first, then sign up with Google.');
-      return;
-    }
     setState(() {
       _google = true;
       _error = null;
     });
     try {
-      await context.read<AppState>().signInWithGoogle(role: _role, category: _category, adminCode: _elevated ? _adminCode.text : null);
+      await context.read<AppState>().signInWithGoogle(role: _role, category: _category);
     } catch (e) {
       setState(() => _error = Api.messageOf(e));
     } finally {
@@ -319,7 +356,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
-    final primary = Theme.of(context).colorScheme.primary;
     if (_done != null) {
       return Scaffold(
         appBar: AppBar(),
@@ -343,42 +379,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ButtonSegment(value: 'customer', label: Text('Organizer'), icon: Icon(Icons.event_available_rounded)),
             ButtonSegment(value: 'provider', label: Text('Vendor'), icon: Icon(Icons.storefront_rounded)),
           ],
-          selected: _elevated ? <String>{} : {_role},
-          emptySelectionAllowed: true,
-          onSelectionChanged: (s) => setState(() => _role = s.isEmpty ? 'customer' : s.first),
+          selected: {_role},
+          onSelectionChanged: (s) => setState(() => _role = s.first),
         ),
-        Align(
-          alignment: Alignment.centerRight,
-          child: PopupMenuButton<String>(
-            tooltip: 'Admin accounts',
-            onSelected: (r) => setState(() => _role = r),
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'admin', child: Text('Admin')),
-              PopupMenuItem(value: 'superadmin', child: Text('Super admin')),
-            ],
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Text(
-                _elevated ? 'Signing up as ${_role == 'admin' ? 'Admin' : 'Super admin'}' : 'Admin sign-up',
-                style: TextStyle(color: primary, fontWeight: FontWeight.w700, fontSize: 13),
-              ),
-            ),
-          ),
-        ),
+        const SizedBox(height: 14),
         if (_role == 'provider') ...[
           DropdownButtonFormField<String>(
             initialValue: _category,
             decoration: const InputDecoration(labelText: 'What do you offer?', prefixIcon: Icon(Icons.category_outlined)),
             items: categories.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
             onChanged: (v) => setState(() => _category = v ?? _category),
-          ),
-          const SizedBox(height: 14),
-        ],
-        if (_elevated) ...[
-          TextField(
-            controller: _adminCode,
-            obscureText: true,
-            decoration: const InputDecoration(labelText: 'Admin signup code', prefixIcon: Icon(Icons.admin_panel_settings_outlined)),
           ),
           const SizedBox(height: 14),
         ],

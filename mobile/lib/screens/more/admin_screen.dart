@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../core/api_client.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../models/models.dart';
+import '../../state/app_state.dart';
 import '../../widgets/common.dart';
 import 'admin_console.dart';
 import 'super_admin.dart';
@@ -161,14 +163,29 @@ class _PeopleState extends State<_People> {
     return Column(children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-        child: TextField(
-          decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'Search by name or email'),
-          textInputAction: TextInputAction.search,
-          onSubmitted: (v) {
-            _search = v.trim();
-            _load();
-          },
-        ),
+        child: Row(children: [
+          Expanded(
+            child: TextField(
+              decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'Search by name or email'),
+              textInputAction: TextInputAction.search,
+              onSubmitted: (v) {
+                _search = v.trim();
+                _load();
+              },
+            ),
+          ),
+          // Only the Super Admin creates accounts (admins included).
+          if (context.watch<AppState>().user?.role == 'superadmin') ...[
+            const SizedBox(width: 8),
+            IconButton.filled(
+              tooltip: 'New account',
+              icon: const Icon(Icons.person_add_alt_1_rounded),
+              onPressed: () async {
+                if (await showCreateAccount(context)) _load();
+              },
+            ),
+          ],
+        ]),
       ),
       Expanded(
         child: _error != null

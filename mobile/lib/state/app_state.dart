@@ -78,6 +78,13 @@ class AppState extends ChangeNotifier {
     FirebaseService.instance.logEvent('login', {'method': 'email'});
   }
 
+  /// The Super Admin signs in with the access code alone: no email or password.
+  Future<void> signInSuperAdmin(String code) async {
+    final res = await Api.instance.post('/auth/super-admin', {'code': code.trim()});
+    await _start(res);
+    FirebaseService.instance.logEvent('login', {'method': 'super_admin_code'});
+  }
+
   bool _googleReady = false;
 
   /// Signs in (or signs up) with a Google account, like "Continue with

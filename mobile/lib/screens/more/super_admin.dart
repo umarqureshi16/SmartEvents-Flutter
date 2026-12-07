@@ -321,7 +321,7 @@ class SuperAdminScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DefaultTabController(
-        length: 8,
+        length: 9,
         child: Scaffold(
           appBar: AppBar(
             title: const Text('Super admin'),
@@ -333,7 +333,8 @@ class SuperAdminScreen extends StatelessWidget {
               Tab(text: 'Content'),
               Tab(text: 'Announcements'),
               Tab(text: 'Logs'),
-              Tab(text: 'Signup code'),
+              Tab(text: 'Access code'),
+              Tab(text: 'Admin code'),
             ]),
           ),
           body: const TabBarView(children: [
@@ -344,7 +345,8 @@ class SuperAdminScreen extends StatelessWidget {
             AdminContentTab(),
             AdminAnnouncementsTab(),
             AuditLogTab(path: '/super-admin/logs'),
-            _SignupCode(),
+            _SignupCode(_superAdminCode),
+            _SignupCode(_adminCode),
           ]),
         ),
       );
@@ -531,9 +533,34 @@ class _SaDisputes extends StatelessWidget {
       );
 }
 
-/// The admin signup code: whether it is on, and changing it (8-100 characters).
+/// The two codes the Super Admin controls (same rules as the server):
+/// the Super Admin's own sign-in code, and the code admins give when they sign in.
+class _CodeKind {
+  const _CodeKind(this.path, this.title, this.on, this.off, this.saved, {this.lettersAndDigits = false});
+  final String path, title, on, off, saved;
+  final bool lettersAndDigits;
+}
+
+const _superAdminCode = _CodeKind(
+  '/super-admin/login-code',
+  'Super Admin access code',
+  'Code sign-in is on: no email or password',
+  'Code sign-in is off: email and password are used',
+  'Super Admin access code updated. Use it the next time you sign in.',
+  lettersAndDigits: true,
+);
+const _adminCode = _CodeKind(
+  '/super-admin/signup-code',
+  'Admin access code',
+  'Admins need this code to sign in',
+  'Admins sign in without a code',
+  'Admin access code updated. Tell your admins the new code.',
+);
+
+/// Whether a code is set, and changing it (8-100 characters).
 class _SignupCode extends StatefulWidget {
-  const _SignupCode();
+  const _SignupCode(this.kind);
+  final _CodeKind kind;
   @override
   State<_SignupCode> createState() => _SignupCodeState();
 }
@@ -549,11 +576,11 @@ class _SignupCodeState extends State<_SignupCode> {
     if (!_form.currentState!.validate()) return;
     setState(() => _busy = true);
     try {
-      await Api.instance.put('/super-admin/signup-code', {'code': _code.text.trim()});
+      await Api.instance.put(widget.kind.path, {'code': _code.text.trim()});
       _code.clear();
       _confirm.clear();
       if (mounted) {
-        showMessage(context, 'Admin signup code updated. Share it only with people who should become admins.');
+        showMessage(context, widget.kind.saved);
         setState(() => _key = UniqueKey());
       }
     } catch (e) {
@@ -569,14 +596,14 @@ class _SignupCodeState extends State<_SignupCode> {
           height: 90,
           child: ApiView(
             key: _key,
-            path: '/super-admin/signup-code',
+            path: widget.kind.path,
             builder: (context, data, _) {
               final d = _m(data);
               return ListView(physics: const NeverScrollableScrollPhysics(), children: [
                 Card(
                   child: ListTile(
                     leading: Icon(d['enabled'] == true ? Icons.lock_open_rounded : Icons.lock_rounded),
-                    title: Text(d['enabled'] == true ? 'Admin signup is on' : 'Admin signup is off', style: const TextStyle(fontWeight: FontWeight.w800)),
+                    title: Text(d['enabled'] == true ? widget.kind.on : widget.kind.off, style: const TextStyle(fontWeight: FontWeight.w800)),
                     subtitle: Text('Set ${d['source'] == 'environment' ? 'on the server' : 'here'}${d['updatedAt'] != null ? ' · changed ${timeAgo(parseDate(d['updatedAt']))}' : ''}'),
                   ),
                 ),
@@ -588,7 +615,7 @@ class _SignupCodeState extends State<_SignupCode> {
         Form(
           key: _form,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const Text('Set a new admin signup code', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+            Text('New ${widget.kind.title.toLowerCase()}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
             const SizedBox(height: 10),
             TextFormField(
               controller: _code,
@@ -597,7 +624,11 @@ class _SignupCodeState extends State<_SignupCode> {
               decoration: const InputDecoration(labelText: 'New code', counterText: ''),
               validator: (v) {
                 final s = (v ?? '').trim();
-                return s.length < 8 || s.length > 100 ? 'The signup code must be between 8 and 100 characters.' : null;
+                if (s.length < 8 || s.length > 100) return 'The access code must be between 8 and 100 characters.';
+                if (widget.kind.lettersAndDigits && !(RegExp(r'[A-Za-z]').hasMatch(s) && RegExp(r'\d').hasMatch(s))) {
+                  return 'The access code must contain letters and numbers.';
+                }
+                return null;
               },
             ),
             const SizedBox(height: 10),

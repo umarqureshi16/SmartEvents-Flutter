@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../core/api_client.dart';
 import '../../core/format.dart';
+import '../../core/password_policy.dart';
 import '../../core/theme.dart';
+import '../../core/validators.dart';
 import '../../widgets/common.dart';
+import '../auth/auth_screens.dart' show PasswordChecklist;
 
 /// The website's admin console on the phone: one account's full picture,
 /// content moderation (hide / restore / delete reviews) and announcements.
@@ -424,6 +427,124 @@ class _AdminAnnouncementsTabState extends State<AdminAnnouncementsTab> {
             ),
           ),
       ]),
+    );
+  }
+}
+
+// ------------------------------------------------------------------ new account
+
+/// Super Admin only: an organizer, vendor or admin account that works at once.
+/// Same rules as the server's createAccountSchema. Returns true when created.
+Future<bool> showCreateAccount(BuildContext context) async =>
+    await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => Padding(padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom), child: const _CreateAccount()),
+    ) ??
+    false;
+
+class _CreateAccount extends StatefulWidget {
+  const _CreateAccount();
+  @override
+  State<_CreateAccount> createState() => _CreateAccountState();
+}
+
+class _CreateAccountState extends State<_CreateAccount> {
+  final _form = GlobalKey<FormState>();
+  final _name = TextEditingController();
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  String _role = 'admin';
+  String _category = 'catering';
+  bool _busy = false;
+  String? _error;
+
+  static const roles = {'admin': 'Admin', 'provider': 'Vendor', 'customer': 'Organizer'};
+  static const categories = {
+    'catering': 'Catering', 'venue': 'Venue', 'photography': 'Photography',
+    'music': 'Music', 'decoration': 'Decoration', 'makeup': 'Makeup',
+  };
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (!_form.currentState!.validate()) return;
+    setState(() => (_busy = true, _error = null));
+    try {
+      final res = await Api.instance.post('/super-admin/users', {
+        'name': _name.text.trim(),
+        'email': _email.text.trim(),
+        'password': _password.text,
+        'role': _role,
+        if (_role == 'provider') 'category': _category,
+      });
+      if (!mounted) return;
+      showMessage(context, res['message'] as String? ?? 'Account created.');
+      Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted) setState(() => _error = Api.messageOf(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+      child: Form(
+        key: _form,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('New account', style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: 4),
+          Text('It can sign in straight away. Admins also need the admin access code to sign in.', style: TextStyle(color: p.muted)),
+          const SizedBox(height: 16),
+          DropdownButtonFormField<String>(
+            initialValue: _role,
+            decoration: const InputDecoration(labelText: 'Role'),
+            items: roles.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
+            onChanged: (v) => setState(() => _role = v ?? _role),
+          ),
+          if (_role == 'provider') ...[
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              initialValue: _category,
+              decoration: const InputDecoration(labelText: 'Service category'),
+              items: categories.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
+              onChanged: (v) => setState(() => _category = v ?? _category),
+            ),
+          ],
+          const SizedBox(height: 12),
+          TextFormField(controller: _name, maxLength: 50, decoration: const InputDecoration(labelText: 'Full name', counterText: ''), validator: V.name, onChanged: (_) => setState(() {})),
+          const SizedBox(height: 12),
+          TextFormField(controller: _email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Email'), validator: V.email, onChanged: (_) => setState(() {})),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: _password,
+            obscureText: true,
+            decoration: const InputDecoration(labelText: 'Password'),
+            validator: (v) => V.newPassword(v, name: _name.text, email: _email.text),
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 8),
+          PasswordChecklist(rules: passwordRules(_password.text, name: _name.text, email: _email.text), muted: p.muted, ok: p.success),
+          if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
+          const SizedBox(height: 16),
+          FilledButton.icon(
+            onPressed: _busy ? null : _save,
+            icon: const Icon(Icons.person_add_alt_1_rounded),
+            label: Text(_busy ? 'Creating…' : 'Create account'),
+          ),
+        ]),
+      ),
     );
   }
 }
