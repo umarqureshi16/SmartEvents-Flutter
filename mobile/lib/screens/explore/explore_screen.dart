@@ -11,6 +11,7 @@ import '../../core/theme.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
 import '../../widgets/common.dart';
+import '../../widgets/home_hero.dart';
 
 const eventCategories = ['All', 'Wedding', 'Corporate', 'Concert', 'Birthday', 'Conference', 'Exhibition'];
 
@@ -105,8 +106,6 @@ class _ExploreScreenState extends State<ExploreScreen> {
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
-    final p = AppPalette.of(context);
-    final first = (app.user?.name ?? '').split(' ').first;
     return RefreshIndicator(
       onRefresh: () async {
         await Future.wait([_load(), _loadVendors()]);
@@ -118,9 +117,18 @@ class _ExploreScreenState extends State<ExploreScreen> {
             floating: true,
             titleSpacing: 16,
             toolbarHeight: 72,
-            title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Hello${first.isEmpty ? '' : ', $first'}', style: TextStyle(fontSize: 13, color: p.muted, fontWeight: FontWeight.w600)),
-              const Text('Find your next event'),
+            title: Row(children: [
+              Transform.rotate(
+                angle: 0.785,
+                child: Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(gradient: AppColors.brandGradient, borderRadius: BorderRadius.circular(9)),
+                  child: Transform.rotate(angle: -0.785, child: const Center(child: Text('S', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15)))),
+                ),
+              ),
+              const SizedBox(width: 12),
+              const Text('SmartEvents', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: -0.5)),
             ]),
             actions: [
               const ThemeToggleButton(),
@@ -128,9 +136,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
               const SizedBox(width: 8),
             ],
           ),
+          SliverToBoxAdapter(child: HomeHero(user: app.user)),
+          SliverToBoxAdapter(child: SectionTitle(_search.text.isEmpty ? 'Find your next event' : 'Search')),
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
               child: TextField(
                 controller: _search,
                 onChanged: _onSearch,

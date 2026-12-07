@@ -357,8 +357,13 @@ class _HeroState extends State<_Hero> {
                 .fade(begin: 1, end: 0.35, duration: 900.ms),
             const SizedBox(width: 8),
             Flexible(
-              child: Text('SMARTEVENTS 3.0 · AI Concierge & Reverse Bidding',
-                  style: _L.mono(size: 10.5, color: _L.brand(context), spacing: 0.8).copyWith(height: 1.45), maxLines: 2),
+              // One line on every phone: the short label when the screen is narrow.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(w < 480 ? 'AI CONCIERGE · REVERSE BIDDING' : 'SMARTEVENTS 3.0 · AI Concierge & Reverse Bidding',
+                    style: _L.mono(size: 10.5, color: _L.brand(context), spacing: 0.8), maxLines: 1),
+              ),
             ),
             const SizedBox(width: 4),
             Icon(Icons.chevron_right_rounded, size: 16, color: success),
