@@ -9,12 +9,15 @@ export default function StatCard({ label, value, trend, icon: Icon, subtext, ton
         danger: 'bg-danger/10 text-danger',
     };
     const trendDown = typeof trend === 'string' && trend.trim().startsWith('-');
+    // Long values (money like "Rs 5,542,080") must fit a half-width card on a phone.
+    const len = String(value ?? '').length;
+    const size = len <= 7 ? 'text-3xl' : len <= 10 ? 'text-2xl sm:text-3xl' : 'text-xl sm:text-2xl xl:text-3xl';
 
     // With onClick the card is a button that opens what the number counts.
     const Tag = onClick ? 'button' : 'div';
     return (
         <Tag type={onClick ? 'button' : undefined} onClick={onClick}
-            className={`w-full text-left bg-surface border border-border rounded-3xl shadow-card p-6 flex flex-col justify-between gap-4 hover:border-brand/40 transition-colors ${onClick ? 'cursor-pointer hover:-translate-y-0.5 transition-transform focus-visible:ring-2 focus-visible:ring-brand' : ''}`}>
+            className={`w-full text-left bg-surface border border-border rounded-3xl shadow-card p-4 sm:p-6 flex flex-col min-w-0 justify-between gap-4 hover:border-brand/40 transition-colors ${onClick ? 'cursor-pointer hover:-translate-y-0.5 transition-transform focus-visible:ring-2 focus-visible:ring-brand' : ''}`}>
             <div className="flex items-center justify-between gap-2">
                 <span className="text-[10px] font-mono text-muted uppercase font-bold tracking-wider">{label}</span>
                 {Icon && (
@@ -25,7 +28,7 @@ export default function StatCard({ label, value, trend, icon: Icon, subtext, ton
             </div>
 
             <div className="space-y-1">
-                <div className="text-3xl font-black text-fg tracking-tight">{value}</div>
+                <div className={`${size} font-black text-fg tracking-tight tabular-nums whitespace-nowrap overflow-hidden text-ellipsis`} title={String(value ?? '')}>{value}</div>
                 <div className="flex items-center justify-between gap-2 text-xs font-semibold">
                     {subtext && <span className="text-muted">{subtext}</span>}
                     {trend && (
