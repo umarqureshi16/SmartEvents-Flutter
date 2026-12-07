@@ -52,12 +52,12 @@ const proxied = (url) => (url ? `/api/v1/designs/inspiration/image?u=${encodeURI
 const cache = new Map(); // query -> { at, results }
 const CACHE_MS = 6 * 60 * 60 * 1000;
 
-async function openverse(query, page = 1) {
+async function openverse(query, page = 1, { timeoutMs = 15000 } = {}) {
     const key = `${query}|${page}`;
     const hit = cache.get(key);
     if (hit && Date.now() - hit.at < CACHE_MS) return hit.results;
     const url = `https://api.openverse.org/v1/images/?q=${encodeURIComponent(query)}&page_size=20&page=${page}&mature=false`;
-    const res = await fetch(url, { headers: { 'User-Agent': 'SmartEvents-DesignLab/1.0' }, signal: AbortSignal.timeout(15000) });
+    const res = await fetch(url, { headers: { 'User-Agent': 'SmartEvents-DesignLab/1.0' }, signal: AbortSignal.timeout(timeoutMs) });
     if (!res.ok) throw new Error(`Openverse ${res.status}`);
     const data = await res.json();
     const results = (data.results || []).map((r) => ({

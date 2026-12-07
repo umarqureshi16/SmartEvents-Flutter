@@ -19,6 +19,7 @@ const { openverse, proxied } = require('./designLab');
 const HEX = /^#[0-9a-f]{6}$/i;
 const clean = (s, n) => String(s || '').replace(/[^\p{L}\p{N}\s',&.-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 const PER_PIECE = 6;
+const PICTURE_WAIT_MS = 9000;
 const AI_WAIT_MS = 15000;
 
 /** The pieces every decor setup is built from, used when the AI is unavailable. */
@@ -123,19 +124,23 @@ async function picturesFor(query) {
             console.warn('[design kit] Google image search failed, using Openverse:', err.message);
         }
     }
+    let unavailable = false;
     if (!list.length) {
-        // Openverse's collection is small: a specific search often finds
-        // nothing, so it is widened step by step until there are enough.
+        // Openverse's collection is small, so a specific search often finds
+        // nothing: the wider searches run at the same time and fill in, in
+        // order. Openverse can be slow or down, so each gets a time limit.
+        const results = await Promise.allSettled(broader(query).map((q) => openverse(q, 1, { timeoutMs: PICTURE_WAIT_MS })));
         const seen = new Set();
-        for (const q of broader(query)) {
-            for (const r of await openverse(q).catch(() => [])) {
-                if (!seen.has(r.id)) { seen.add(r.id); list.push(r); }
+        for (const r of results) {
+            for (const pic of r.status === 'fulfilled' ? r.value : []) {
+                if (!seen.has(pic.id)) { seen.add(pic.id); list.push(pic); }
             }
-            if (list.length >= 4) break;
         }
+        unavailable = !list.length && results.every((r) => r.status === 'rejected');
     }
     return {
         from,
+        unavailable, // the picture search failed (not "nothing found"): worth trying again
         pictures: list.slice(0, PER_PIECE).map((r) => ({ ...r, thumb: proxied(r.thumbSrc), full: proxied(r.fullSrc || r.thumbSrc), thumbSrc: undefined, fullSrc: undefined })),
     };
 }

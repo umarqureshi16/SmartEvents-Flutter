@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
-import { Sparkles, Loader2, Copy, Lightbulb } from 'lucide-react';
+import { Sparkles, Loader2, Copy, Lightbulb, RotateCw } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import axios from '../../api/axios';
+
+const FAILED = 'failed';
 
 const EVENTS = ['Mehndi', 'Nikah', 'Baraat', 'Walima', 'Wedding', 'Birthday', 'Engagement', 'Corporate', 'Conference'];
 
@@ -20,6 +22,14 @@ export default function DesignKitPanel({ initial, PictureCard, pinned, onPin, on
     // Pictures per piece, keyed by its search; undefined while loading.
     const [pictures, setPictures] = useState({});
 
+    // FAILED marks a piece whose picture search did not answer (not "nothing found").
+    const loadPictures = (q) => {
+        setPictures((m) => ({ ...m, [q]: undefined }));
+        axios.get('/designs/kit/pictures', { params: { q } })
+            .then((r) => setPictures((m) => ({ ...m, [q]: r.data.data.unavailable ? FAILED : r.data.data.pictures })))
+            .catch(() => setPictures((m) => ({ ...m, [q]: FAILED })));
+    };
+
     const build = async (e) => {
         e?.preventDefault();
         setLoading(true);
@@ -29,11 +39,7 @@ export default function DesignKitPanel({ initial, PictureCard, pinned, onPin, on
             setKit(k);
             setPictures({});
             // Each piece's pictures load on their own, so the suggestions show at once.
-            k.pieces.forEach((p) => {
-                axios.get('/designs/kit/pictures', { params: { q: p.query } })
-                    .then((r) => setPictures((m) => ({ ...m, [p.query]: r.data.data.pictures })))
-                    .catch(() => setPictures((m) => ({ ...m, [p.query]: [] })));
-            });
+            k.pieces.forEach((p) => loadPictures(p.query));
         } catch (err) {
             toast.error(err.response?.data?.errors?.[0]?.message || err.response?.data?.message || 'Could not make the kit. Try again.');
         } finally {
@@ -95,16 +101,23 @@ export default function DesignKitPanel({ initial, PictureCard, pinned, onPin, on
                         </section>
                         {kit.pieces.map((p) => {
                             const all = pictures[p.query];
-                            const pics = (all || []).filter((r) => !broken.has(r.id));
+                            const pics = (Array.isArray(all) ? all : []).filter((r) => !broken.has(r.id));
                             return (
                                 <section key={p.name} aria-label={p.name}>
                                     <p className="text-[10px] font-black uppercase tracking-widest text-fg">{p.name}</p>
                                     <p className="text-[11px] text-muted leading-snug mb-2">{p.tip}</p>
                                     {!all ? (
                                         <div className="grid grid-cols-2 gap-2">{[0, 1].map((i) => <div key={i} className="aspect-[4/3] rounded-xl bg-surface-2 animate-pulse" />)}</div>
+                                    ) : all === FAILED ? (
+                                        <p className="text-[11px] text-muted flex flex-wrap items-center gap-x-2">
+                                            The picture search is busy right now.
+                                            <button type="button" onClick={() => loadPictures(p.query)} className="inline-flex items-center gap-1 font-bold text-brand hover:underline">
+                                                <RotateCw size={11} aria-hidden="true" />Try again
+                                            </button>
+                                        </p>
                                     ) : pics.length ? (
                                         <div className="grid grid-cols-2 gap-2">{pics.map((r) => <PictureCard key={r.id} r={r} pinned={pinned(r)} onPin={onPin} onAdd={onAdd} onBroken={onBroken} />)}</div>
-                                    ) : <p className="text-[11px] text-muted italic">No pictures found for this piece.</p>}
+                                    ) : <p className="text-[11px] text-muted italic">No pictures found for this piece. Try the Search tab with other words.</p>}
                                 </section>
                             );
                         })}
