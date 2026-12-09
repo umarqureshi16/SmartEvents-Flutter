@@ -69,6 +69,8 @@ import CustomLoader from './components/CustomLoader';
 import { useSelector, useDispatch } from 'react-redux';
 import { setCredentials, logout, authResolved } from './store/slices/authSlice';
 import axios from './api/axios';
+import { store } from './store';
+import { authChannel } from './utils/authChannel';
 import { loadRates, setMoneyLocale, useMoney } from './utils/money';
 import ErrorBoundary from './components/ErrorBoundary';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -122,8 +124,44 @@ function App() {
       // Even if the call fails, drop the local state.
     }
     dispatch(logout());
-    navigate('/login');
+    authChannel.post('logout');
+    navigate('/login', { replace: true });
   };
+
+  // Signing out must hold everywhere: other open tabs follow at once, and a
+  // page the browser brings back (Back, or a tab left open) asks the server
+  // again instead of showing the account from memory.
+  useEffect(() => {
+    const signedOut = () => {
+      if (!store.getState().auth.user) return;
+      dispatch(logout());
+      navigate('/login', { replace: true });
+    };
+    let lastCheck = 0;
+    const recheck = async (force) => {
+      if (!store.getState().auth.user || (!force && Date.now() - lastCheck < 30000)) return;
+      lastCheck = Date.now();
+      try {
+        const res = await axios.get('/auth/me');
+        if (!res.data?.success) signedOut();
+      } catch (err) {
+        if (err.response?.status === 401 || err.response?.status === 403) signedOut();
+      }
+    };
+    const onPageShow = (e) => { if (e.persisted) recheck(true); };
+    const onVisible = () => { if (document.visibilityState === 'visible') recheck(false); };
+    const stop = authChannel.listen((msg) => {
+      if (msg === 'logout') signedOut();
+      if (msg === 'login') window.location.reload();
+    });
+    window.addEventListener('pageshow', onPageShow);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      stop();
+      window.removeEventListener('pageshow', onPageShow);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [dispatch, navigate]);
 
   return (
     <ThemeProvider>
@@ -162,8 +200,8 @@ function App() {
                     <Route path="/" element={user ? <Dashboard user={user} /> : <Home user={user} />} />
                     <Route path="/home" element={<Home user={user} />} />
                     <Route path="/inspiration" element={<Inspiration />} />
-                    <Route path="/login" element={<Login onLoginSuccess={(u) => dispatch(setCredentials({ user: u }))} />} />
-                    <Route path="/signup" element={<Signup onLoginSuccess={(u) => dispatch(setCredentials({ user: u }))} />} />
+                    <Route path="/login" element={<Login onLoginSuccess={(u) => { dispatch(setCredentials({ user: u })); authChannel.post('login'); }} />} />
+                    <Route path="/signup" element={<Signup onLoginSuccess={(u) => { dispatch(setCredentials({ user: u })); authChannel.post('login'); }} />} />
                     <Route path="/forgot-password" element={<ForgotPassword />} />
                     <Route path="/reset-password/:token" element={<ResetPassword />} />
                     <Route path="/verify-email" element={<VerifyEmail />} />

@@ -42,6 +42,10 @@ function createApp() {
         credentials: true,
     }));
     app.use(cookieParser());
+    // API answers hold account data: browsers and the CDN must not keep a copy
+    // that could be shown again after signing out. Public images and the locale
+    // list set their own caching on top of this.
+    app.use('/api/', (req, res, next) => { res.set('Cache-Control', 'private, no-store'); next(); });
 
     // Design Lab boards carry a canvas and its exported picture (checked again in the service).
     app.use('/api/v1/designs/boards', express.json({ limit: '9mb' }));

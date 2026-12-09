@@ -95,6 +95,23 @@ describe('Cookie sessions', () => {
         expect(u).toBeTruthy();
     });
 
+    test('account data is never stored by the browser or a CDN', async () => {
+        const u = await makeUser('customer');
+        const { access } = await cookieLogin(u.email);
+        const res = await api().get('/api/v1/auth/me').set('Cookie', `access_token=${access}`);
+        expect(res.status).toBe(200);
+        expect(res.headers['cache-control']).toBe('private, no-store');
+    });
+
+    test('after logout the cleared cookies no longer open the account', async () => {
+        const u = await makeUser('customer');
+        await cookieLogin(u.email);
+        const out = await api().post('/api/v1/auth/logout').set('Origin', ORIGIN);
+        const cleared = (out.headers['set-cookie'] || []).map(c => c.split(';')[0]).join('; ');
+        const me = await api().get('/api/v1/auth/me').set('Cookie', cleared);
+        expect(me.status).toBe(401);
+    });
+
     test('a banned user is locked out even with a valid cookie', async () => {
         const u = await makeUser('customer');
         const admin = await makeUser('admin');
