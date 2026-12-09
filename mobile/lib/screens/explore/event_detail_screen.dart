@@ -82,7 +82,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     return Scaffold(
       body: CustomScrollView(slivers: [
         SliverAppBar(
-          expandedHeight: 300,
+          expandedHeight: (e.image ?? '').isEmpty ? 160 : 300,
           pinned: true,
           stretch: true,
           leading: Padding(

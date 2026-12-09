@@ -278,7 +278,7 @@ class _VendorDetailScreenState extends State<VendorDetailScreen> {
         body: NestedScrollView(
           headerSliverBuilder: (_, _) => [
             SliverAppBar(
-              expandedHeight: 220,
+              expandedHeight: (v.cover ?? '').isEmpty ? 150 : 220,
               pinned: true,
               foregroundColor: Colors.white,
               backgroundColor: const Color(0xFF1E1B4B),
