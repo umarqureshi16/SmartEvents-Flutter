@@ -169,6 +169,9 @@ const EventDetail = () => {
         }
     };
 
+    // The event's owner (or an admin) also sees its readiness and ticket sales.
+    const canManage = !!user && (String(event.createdBy?._id || event.createdBy) === String(user.id || user._id) || ['admin', 'superadmin'].includes(user.role));
+
     return (
         <div className="min-h-screen bg-bg text-fg pt-6 pb-20 px-4 md:px-6">
             <div className="max-w-6xl mx-auto space-y-6">
@@ -207,16 +210,16 @@ const EventDetail = () => {
                         </div>
 
                         {/* Listing readiness: only the event's owner (or an admin) sees it */}
-                        {user && (String(event.createdBy?._id || event.createdBy) === String(user.id || user._id) || ['admin', 'superadmin'].includes(user.role)) && (
+                        {canManage && (
                             <EventReadiness booking={{ eventId: event._id }} />
                         )}
-                        {user && (String(event.createdBy?._id || event.createdBy) === String(user.id || user._id) || ['admin', 'superadmin'].includes(user.role)) && (
+                        {canManage && (
                             <TicketSales eventId={event._id} />
                         )}
                     </motion.div>
 
-                    {/* Data Section */}
-                    <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="space-y-6">
+                    {/* Data Section. For the owner it comes first on phones, so the title is not below their readiness and sales panels. */}
+                    <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className={`space-y-6 ${canManage ? 'order-first lg:order-none' : ''}`}>
                         <div className="space-y-4">
                             <h1 className="text-3xl md:text-4xl font-black tracking-tight leading-tight">{event.title}</h1>
                             <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-muted">

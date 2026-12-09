@@ -74,7 +74,7 @@ export default function AdminPanel() {
     };
 
     return (
-        <div className="min-h-screen bg-bg text-fg px-4 md:px-6 lg:px-8 py-6 max-w-[1440px] mx-auto space-y-6">
+        <div className="min-h-screen bg-bg text-fg px-4 md:px-6 py-6 max-w-[1440px] mx-auto space-y-6">
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-border pb-6">
                 <div className="space-y-1">
                     <div className="flex items-center gap-2">

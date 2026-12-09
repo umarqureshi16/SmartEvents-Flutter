@@ -119,7 +119,7 @@ export default function CustomerDashboard({ user }) {
     }
 
     return (
-        <div className="min-h-screen bg-bg text-fg px-4 md:px-6 lg:px-8 py-6 max-w-[1440px] mx-auto space-y-6">
+        <div className="min-h-screen bg-bg text-fg px-4 md:px-6 py-6 max-w-[1440px] mx-auto space-y-6">
             <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <Link to="/me" className="flex items-center gap-4 group">
                     <span className="w-14 h-14 rounded-full bg-brand/10 text-brand text-xl font-black flex items-center justify-center overflow-hidden shrink-0 ring-2 ring-transparent group-hover:ring-brand transition">
