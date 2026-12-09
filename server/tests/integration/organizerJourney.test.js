@@ -197,6 +197,7 @@ describe('Organizer journey: tickets, reviews and disputes', () => {
         const { org, vendor, event } = await world();
         const id = (await api().post('/api/v1/bookings').set(as(org)).send({ eventId: event._id, offerPrice: 450 })).body.data._id;
         await api().put(`/api/v1/bookings/${id}/accept`).set(as(vendor));
+        await require('../../models/Booking').updateOne({ _id: id }, { 'eventDetails.date': new Date(Date.now() - 86400000) }); // the event has happened
         expect((await api().put(`/api/v1/bookings/${id}/complete`).set(as(org))).status).toBe(200);
         const review = await api().post('/api/v1/reviews').set(as(org)).send({ eventId: event._id, rating: 5, comment: 'Great food and service' });
         expect(review.status).toBeLessThan(300);

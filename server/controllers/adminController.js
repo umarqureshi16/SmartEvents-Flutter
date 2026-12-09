@@ -139,7 +139,7 @@ exports.getAuditLogs = asyncHandler(async (req, res) => {
         .sort({ createdAt: -1 })
         .limit(limit)
         .lean();
-    res.json({ success: true, data: logs });
+    res.json({ success: true, data: await require('../services/auditTargets').withTargets(logs) });
 });
 
 exports.verifyVendor = asyncHandler(async (req, res) => {

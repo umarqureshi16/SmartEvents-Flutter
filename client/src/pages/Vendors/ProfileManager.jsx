@@ -49,7 +49,7 @@ export default function ProfileManager() {
 
     const loadPublic = useCallback(() => {
         if (!myId) return;
-        axios.get(`/vendor/profile/${myId}`).then((res) => setPub(res.data)).catch(() => setPub(null));
+        axios.get(`/vendor/profile/${myId}`).then((res) => setPub(res.data)).catch(() => setPub({}));
     }, [myId]);
 
     useEffect(() => {
@@ -100,7 +100,8 @@ export default function ProfileManager() {
     };
     const removeImage = (url) => save({ ...form, portfolioImages: form.portfolioImages.filter((u) => u !== url) });
 
-    if (!form) return <div className="min-h-screen bg-bg p-6 max-w-6xl mx-auto"><div className="h-64 rounded-3xl bg-surface-2 animate-pulse" /></div>;
+    // Wait for both, so the numbers do not flash as zeros first.
+    if (!form || (myId && pub === null)) return <div className="min-h-screen bg-bg p-6 max-w-6xl mx-auto"><div className="h-64 rounded-3xl bg-surface-2 animate-pulse" /></div>;
 
     const profile = pub?.profile;
     const stats = profile?.stats || {};
@@ -157,7 +158,7 @@ export default function ProfileManager() {
                 <Stat icon={CalendarDays} value={stats.events ?? 0} label="Events offered" active={section === 'events'} onClick={() => go('events')} />
                 <Stat icon={Package} value={stats.packages ?? 0} label="Packages" active={section === 'packages'} onClick={() => go('packages')} />
                 <Stat icon={Check} value={stats.completedBookings ?? 0} label="Delivered" active={section === 'delivered'} onClick={() => go('delivered')} />
-                <Stat icon={Star} value={profile?.reviewsCount ? profile.rating.toFixed(1) : 'New'} label={`${profile?.reviewsCount || 0} reviews`} active={section === 'reviews'} onClick={() => go('reviews')} />
+                <Stat icon={Star} value={profile?.reviewsCount ? profile.rating.toFixed(1) : 'New'} label={`${profile?.reviewsCount || 0} review${profile?.reviewsCount === 1 ? "" : "s"}`} active={section === 'reviews'} onClick={() => go('reviews')} />
                 <Stat icon={ShieldCheck} value={profile?.trustScore == null ? 'New' : `${profile.trustScore}%`} label="Trust score" active={section === 'trust'} onClick={() => go('trust')} />
             </div>
 

@@ -36,7 +36,7 @@ export function QuickGrid({ items }) {
     );
 }
 
-const TONE = { warning: 'bg-warning/10 text-warning', success: 'bg-success/10 text-success', brand: 'bg-brand/10 text-brand' };
+const TONE = { warning: 'bg-warning/10 text-warning', success: 'bg-success/10 text-success', brand: 'bg-brand/10 text-brand', danger: 'bg-danger/10 text-danger' };
 
 /** "Needs your attention": one line per thing only this user can move forward. */
 export function AttentionList({ items, emptyText = 'Nothing waiting on you. Nice.' }) {

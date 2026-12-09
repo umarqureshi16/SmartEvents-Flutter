@@ -5,9 +5,11 @@ import { toast } from 'react-hot-toast';
 import { Calendar, Banknote, MessageSquare, CheckCircle2, ArrowRight, ShieldCheck, Clock, MapPin } from 'lucide-react';
 import StatCard from '../../components/common/StatCard';
 import { formatMoney } from '../../utils/money';
+import { datePassed } from '../../utils/offers';
+import { formatDateRange } from '../../components/ui';
 
 const STATUS_MAP = {
-    pending: 'Pending Initial Quote',
+    pending: 'New offer',
     negotiating: 'In Negotiation',
     confirmed: 'Confirmed & Escrow Locked',
     rejected: 'Rejected',
@@ -42,7 +44,7 @@ export default function Leads({ user }) {
         const customerName = booking.customerId?.name || 'Valued Customer';
         const vendorName = user?.name || 'Verified Provider';
         const eventType = booking.eventDetails?.eventType || 'Event Service';
-        const date = new Date(booking.eventDetails?.date || booking.createdAt).toLocaleDateString();
+        const date = new Date(booking.eventDetails?.date || booking.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
         const location = booking.eventDetails?.location || 'Main Ballroom';
         const price = booking.offerPrice;
         const escrowLabel = { held: 'HELD IN ESCROW (SIMULATED)', released: 'RELEASED & SETTLED', refunded: 'REFUNDED TO CUSTOMER' }[booking.escrow?.status];
@@ -135,6 +137,7 @@ export default function Leads({ user }) {
     const filteredLeads = leads.filter(l => {
         if (filterStatus === 'all') return true;
         if (filterStatus === 'active') return ['pending', 'negotiating'].includes(l.status);
+        if (filterStatus === 'cancelled') return ['cancelled', 'rejected'].includes(l.status);
         return l.status === filterStatus;
     });
 
@@ -153,10 +156,10 @@ export default function Leads({ user }) {
 
             {/* Metrics */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <StatCard label="TOTAL PROPOSALS" value={leads.length} icon={MessageSquare} subtext="Show all" onClick={() => setFilterStatus('all')} />
-                <StatCard label="ACTIVE CHATS" value={leads.filter(l => ['pending', 'negotiating'].includes(l.status)).length} icon={Clock} subtext="Accept or counter" onClick={() => setFilterStatus('active')} />
-                <StatCard label="LOCKED ESCROWS" value={leads.filter(l => l.status === 'confirmed').length} icon={CheckCircle2} subtext="Confirmed deals" onClick={() => setFilterStatus('confirmed')} />
-                <StatCard label="POTENTIAL REVENUE" value={formatMoney(leads.reduce((acc, l) => acc + l.offerPrice, 0))} icon={Banknote} subtext="Revenue and payouts" onClick={() => navigate('/revenue')} />
+                <StatCard label="TOTAL PROPOSALS" value={loading ? '…' : leads.length} icon={MessageSquare} subtext="Show all" onClick={() => setFilterStatus('all')} />
+                <StatCard label="ACTIVE CHATS" value={loading ? '…' : leads.filter(l => ['pending', 'negotiating'].includes(l.status)).length} icon={Clock} subtext="Accept or counter" onClick={() => setFilterStatus('active')} />
+                <StatCard label="LOCKED ESCROWS" value={loading ? '…' : leads.filter(l => l.status === 'confirmed').length} icon={CheckCircle2} subtext="Confirmed deals" onClick={() => setFilterStatus('confirmed')} />
+                <StatCard label="POTENTIAL REVENUE" value={loading ? '…' : formatMoney(leads.filter((l) => !['rejected', 'cancelled'].includes(l.status) && !datePassed(l)).reduce((acc, l) => acc + (l.offerPrice || 0), 0))} icon={Banknote} subtext="Revenue and payouts" onClick={() => navigate('/revenue')} />
             </div>
 
             {/* Status Filter Tab row */}
@@ -204,9 +207,11 @@ export default function Leads({ user }) {
                                     <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase ${
                                         lead.status === 'confirmed' || lead.status === 'completed'
                                             ? 'bg-emerald-100 text-emerald-800'
-                                            : 'bg-amber-100 text-amber-800'
+                                            : datePassed(lead) || ['rejected', 'cancelled'].includes(lead.status)
+                                                ? 'bg-rose-100 text-rose-800'
+                                                : 'bg-amber-100 text-amber-800'
                                     }`}>
-                                        {STATUS_MAP[lead.status] || lead.status}
+                                        {datePassed(lead) ? 'Date passed' : (STATUS_MAP[lead.status] || lead.status)}
                                     </span>
                                 </div>
 
@@ -218,11 +223,14 @@ export default function Leads({ user }) {
                                         </button>
                                     ) : 'Verified Organizer'}
                                 </h3>
+                                {(lead.eventId?.title || lead.serviceId?.title) && (
+                                    <p className="text-sm font-semibold text-fg/80 truncate -mt-2" title={lead.eventId?.title || lead.serviceId?.title}>{lead.eventId?.title || lead.serviceId?.title}</p>
+                                )}
 
                                 <div className="space-y-1 text-xs text-muted font-semibold">
                                     <div className="flex items-center gap-1.5">
                                         <Calendar size={13} className="text-success" />
-                                        <span>{new Date(lead.eventDetails?.date).toLocaleDateString()}</span>
+                                        <span>{lead.eventDetails?.date ? formatDateRange(lead.eventDetails.date, lead.eventDetails.endDate) : 'Date to be agreed'}</span>
                                     </div>
                                     <div className="flex items-center gap-1.5">
                                         <MapPin size={13} className="text-success" />

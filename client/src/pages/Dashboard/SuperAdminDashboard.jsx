@@ -42,6 +42,8 @@ const TABS = [
 const HEALTH_POLL_MS = 15000;
 const MAX_SAMPLES = 20;
 
+const plural = (n, one, many = `${one}s`) => `${n ?? 0} ${n === 1 ? one : many}`;
+
 export default function SuperAdminDashboard({ user }) {
     const [tab, setTab] = useState('business');
     const [loading, setLoading] = useState(true);
@@ -147,7 +149,7 @@ export default function SuperAdminDashboard({ user }) {
         ...logs.map(l => ({
             id: l._id,
             action: l.action,
-            detail: l.targetType,
+            detail: l.target ? `on ${l.target.name}${l.metadata?.newRole ? ` · now ${l.metadata.newRole}` : ''}` : l.targetType,
             actor: l.actor?.name || 'system',
             severity: l.severity,
             at: l.createdAt,
@@ -248,13 +250,13 @@ export default function SuperAdminDashboard({ user }) {
 
                 <section aria-label="Platform summary" className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                     <Kpi onClick={() => setTab('accounts')} icon={Users} label="Total Users" value={(stats.totalUsers ?? 0).toLocaleString()}
-                         sub={`${stats.providers ?? 0} providers · ${stats.customers ?? 0} customers`} />
+                         sub={`${plural(stats.providers, 'vendor')} · ${plural(stats.customers, 'organizer')}`} />
                     <Kpi onClick={() => setTab('business')} icon={Banknote} label="Gross Revenue" value={`${formatMoney(stats.revenue ?? 0)}`}
-                         sub={`${stats.closedDeals ?? 0} closed deals`} tone="text-success" />
+                         sub={`${plural(stats.closedDeals, 'closed deal')}`} tone="text-success" />
                     <Kpi onClick={() => setTab('business')} icon={UserCheck} label="Active Bookings" value={(stats.activeBookings ?? 0).toLocaleString()}
                          sub="pending, negotiating, confirmed" />
                     <Kpi onClick={() => setTab('disputes')} icon={AlertTriangle} label="Open Disputes" value={(stats.disputes ?? 0).toLocaleString()}
-                         sub={`${stats.bannedUsers ?? 0} suspended accounts`}
+                         sub={`${plural(stats.bannedUsers, 'suspended account')}`}
                          tone={stats.disputes > 0 ? 'text-amber-400' : 'text-muted'} />
                 </section>
 

@@ -97,7 +97,7 @@ export default function UserManagement() {
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 <div>
                     <h3 className="text-lg font-black text-fg">Accounts</h3>
-                    <p className="text-xs text-muted">{users ? `${users.length} accounts · ${counts.customer} organizers · ${counts.provider} vendors · ${counts.admin + counts.superadmin} admins` : 'Loading…'}</p>
+                    <p className="text-xs text-muted">{users ? `${users.length} account${users.length === 1 ? '' : 's'} · ${counts.customer} organizer${counts.customer === 1 ? '' : 's'} · ${counts.provider} vendor${counts.provider === 1 ? '' : 's'} · ${counts.admin + counts.superadmin} admin${counts.admin + counts.superadmin === 1 ? '' : 's'}` : 'Loading…'}</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
                     <label className="relative flex-1 min-w-[12rem]">
@@ -160,7 +160,7 @@ export default function UserManagement() {
                                                 <option value="active">Active</option><option value="restricted">Restricted</option><option value="banned">Banned</option>
                                             </select>
                                         </td>
-                                        <td className="py-2.5 px-3 text-muted hidden md:table-cell whitespace-nowrap">{new Date(u.createdAt).toLocaleDateString()}</td>
+                                        <td className="py-2.5 px-3 text-muted hidden md:table-cell whitespace-nowrap">{new Date(u.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</td>
                                         <td className="py-2.5 px-4">
                                             <div className="flex justify-end gap-1.5">
                                                 {u.role === 'provider' && manage && (
@@ -280,7 +280,7 @@ function UserDetail({ id, onClose, onSetPassword }) {
                                 <button type="button" onClick={() => onSetPassword(d.user)} className="px-3 py-1.5 rounded-lg bg-brand hover:bg-brand-hover text-white font-bold">Set a new password</button>
                             </div>
                         )}
-                        <p className="text-[11px] text-muted">Joined {new Date(d.user.createdAt).toLocaleDateString()}{d.user.lastLogin ? ` · last signed in ${new Date(d.user.lastLogin).toLocaleString()}` : ''}</p>
+                        <p className="text-[11px] text-muted">Joined {new Date(d.user.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}{d.user.lastLogin ? ` · last signed in ${new Date(d.user.lastLogin).toLocaleString()}` : ''}</p>
                     </div>
                 )}
             </aside>

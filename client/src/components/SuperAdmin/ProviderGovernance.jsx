@@ -48,7 +48,7 @@ const ProviderGovernance = ({ providers = [], onGovern, busyId }) => (
                                 <div className="text-right shrink-0">
                                     <div className={`flex items-center gap-1 ${trustTone(p.trustScore ?? 0)}`}>
                                         <Star size={12} fill="currentColor" aria-hidden="true" />
-                                        <span className="text-xs font-black">{p.trustScore ?? '—'}</span>
+                                        <span className="text-xs font-black">{p.trustScore ?? 'New'}</span>
                                     </div>
                                     <p className="text-[8px] text-muted uppercase font-black tracking-tighter mt-0.5">
                                         Trust

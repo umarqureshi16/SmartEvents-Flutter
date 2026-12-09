@@ -1,7 +1,9 @@
 import React from 'react';
 import { BarChart3, Download } from 'lucide-react';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, Legend } from 'recharts';
-import { formatMoney } from '../../utils/money';
+import { formatMoney, fromBase } from '../../utils/money';
+
+const compact = (usd) => new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(fromBase(usd));
 
 const money = (n) => formatMoney(n);
 
@@ -57,7 +59,8 @@ const EnterpriseAnalytics = ({ series = [], stats = {}, onExport }) => {
                         <BarChart data={series}>
                             <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
                             <XAxis dataKey="name" stroke="rgba(255,255,255,0.3)" fontSize={10} axisLine={false} tickLine={false} />
-                            <YAxis stroke="rgba(255,255,255,0.3)" fontSize={10} axisLine={false} tickLine={false} />
+                            <YAxis yAxisId="money" stroke="rgba(255,255,255,0.3)" fontSize={10} axisLine={false} tickLine={false} tickFormatter={compact} width={56} />
+                            <YAxis yAxisId="count" orientation="right" allowDecimals={false} stroke="rgba(255,255,255,0.3)" fontSize={10} axisLine={false} tickLine={false} width={30} />
                             <Tooltip
                                 cursor={{ fill: 'rgba(255,255,255,0.05)' }}
                                 contentStyle={{
@@ -65,11 +68,11 @@ const EnterpriseAnalytics = ({ series = [], stats = {}, onExport }) => {
                                     border: '1px solid rgba(255,255,255,0.1)',
                                     borderRadius: '16px'
                                 }}
-                                formatter={(value, name) => [name === 'revenue' ? money(value) : value, name]}
+                                formatter={(value, name) => [name === 'Revenue' ? money(value) : value, name]}
                             />
                             <Legend wrapperStyle={{ fontSize: 11 }} />
-                            <Bar dataKey="revenue" name="Revenue" fill="#6366f1" radius={[6, 6, 0, 0]} barSize={32} />
-                            <Bar dataKey="bookings" name="Bookings" fill="#10B981" radius={[6, 6, 0, 0]} barSize={32} />
+                            <Bar yAxisId="money" dataKey="revenue" name="Revenue" fill="#6366f1" radius={[6, 6, 0, 0]} barSize={32} />
+                            <Bar yAxisId="count" dataKey="bookings" name="Bookings" fill="#10B981" radius={[6, 6, 0, 0]} barSize={32} />
                         </BarChart>
                     </ResponsiveContainer>
                 )}

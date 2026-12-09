@@ -5,7 +5,7 @@ import { Star } from 'lucide-react';
 export default function StarRating({ value = 0, size = 14, showValue = false, count }) {
     const v = Math.max(0, Math.min(5, Number(value) || 0));
     return (
-        <span className="inline-flex items-center gap-1" aria-label={`${v.toFixed(1)} out of 5 stars${count != null ? `, ${count} reviews` : ''}`}>
+        <span className="inline-flex items-center gap-1" aria-label={`${v.toFixed(1)} out of 5 stars${count != null ? `, ${count} review${count === 1 ? "" : "s"}` : ''}`}>
             <span className="inline-flex" aria-hidden="true">
                 {[1, 2, 3, 4, 5].map((i) => {
                     const fill = Math.max(0, Math.min(1, v - (i - 1)));

@@ -7,6 +7,8 @@ export default function AvailabilityCalendar() {
     const [blockedDates, setBlockedDates] = useState([]);
     const [loading, setLoading] = useState(true);
     const [currentDate, setCurrentDate] = useState(new Date());
+    const [busy, setBusy] = useState(null); // the day being changed
+    const [booked, setBooked] = useState({}); // dateString -> what is booked that day
 
     const fetchBlockedDates = async () => {
         try {
@@ -22,14 +24,32 @@ export default function AvailabilityCalendar() {
         }
     };
 
+    // Days already taken by a confirmed (or delivered) booking.
+    const fetchBooked = async () => {
+        try {
+            const res = await axios.get('/bookings/organizer');
+            const map = {};
+            for (const bk of res.data.data || []) {
+                if (!['confirmed', 'completed'].includes(bk.status) || !bk.eventDetails?.date) continue;
+                const start = new Date(bk.eventDetails.date);
+                const end = new Date(bk.eventDetails.endDate || bk.eventDetails.date);
+                for (let d = new Date(start.getFullYear(), start.getMonth(), start.getDate()); d <= end; d.setDate(d.getDate() + 1)) {
+                    (map[d.toDateString()] ||= []).push(bk.eventId?.title || bk.serviceId?.title || bk.eventDetails.eventType || 'Booking');
+                }
+            }
+            setBooked(map);
+        } catch { /* the calendar still works without it */ }
+    };
+
     useEffect(() => {
         fetchBlockedDates();
+        fetchBooked();
     }, []);
 
     const toggleDate = async (date) => {
         const dateStr = date.toDateString();
         const isBlocked = blockedDates.includes(dateStr);
-        setLoading(true);
+        setBusy(dateStr);
 
         try {
             let res;
@@ -47,9 +67,11 @@ export default function AvailabilityCalendar() {
             console.error(err);
             toast.error(err.response?.data?.message || 'Failed to update date status');
         } finally {
-            setLoading(false);
+            setBusy(null);
         }
     };
+
+    const today = new Date(new Date().toDateString());
 
     // Calendar Calculations
     const year = currentDate.getFullYear();
@@ -153,24 +175,41 @@ export default function AvailabilityCalendar() {
                             {/* Days */}
                             <div className="grid grid-cols-7 gap-2">
                                 {days.map((day, idx) => {
-                                    const isBlocked = blockedDates.includes(day.date.toDateString());
-                                    const isToday = new Date().toDateString() === day.date.toDateString();
+                                    const key = day.date.toDateString();
+                                    const isBlocked = blockedDates.includes(key);
+                                    const isToday = today.toDateString() === key;
+                                    const isPast = day.date < today;
+                                    const jobs = booked[key];
+                                    const locked = isPast || !!jobs;
                                     return (
-                                        <div
+                                        <button
+                                            type="button"
                                             key={idx}
+                                            disabled={locked || busy === key}
                                             onClick={() => toggleDate(day.date)}
-                                            className={`h-24 p-2 rounded-2xl border text-left cursor-pointer transition-all flex flex-col justify-between ${
-                                                isBlocked 
-                                                    ? 'bg-danger/10 border-danger/30 text-danger hover:bg-danger/20'
-                                                    : day.isCurrentMonth
-                                                        ? 'bg-surface border-border hover:border-success'
-                                                        : 'bg-surface-2 border-border text-muted hover:border-slate-300'
-                                            } ${isToday ? 'ring-2 ring-[#0ABF53] ring-offset-2' : ''}`}
+                                            title={jobs ? `Booked: ${jobs.join(', ')}` : isPast ? 'This day has passed' : isBlocked ? 'Click to make this day available' : 'Click to block this day'}
+                                            className={`h-24 p-2 rounded-2xl border text-left transition-all flex flex-col justify-between disabled:cursor-default ${
+                                                jobs
+                                                    ? 'bg-brand/10 border-brand/30 text-fg'
+                                                    : isPast
+                                                        ? 'bg-surface-2 border-border text-muted opacity-60'
+                                                        : isBlocked
+                                                            ? 'bg-danger/10 border-danger/30 text-danger hover:bg-danger/20'
+                                                            : day.isCurrentMonth
+                                                                ? 'bg-surface border-border hover:border-success'
+                                                                : 'bg-surface-2 border-border text-muted hover:border-slate-300'
+                                            } ${isToday ? 'ring-2 ring-[#0ABF53] ring-offset-2' : ''} ${busy === key ? 'animate-pulse' : ''}`}
                                         >
                                             <span className="text-xs font-bold font-mono">
                                                 {day.date.getDate()}
                                             </span>
-                                            {isBlocked ? (
+                                            {jobs ? (
+                                                <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-brand/15 text-brand w-full truncate">
+                                                    {jobs.length > 1 ? `${jobs.length} bookings` : jobs[0]}
+                                                </span>
+                                            ) : isPast ? (
+                                                <span className="text-[9px] font-mono font-bold uppercase">Past</span>
+                                            ) : isBlocked ? (
                                                 <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-rose-200/50 text-rose-700 w-fit uppercase">
                                                     Blocked
                                                 </span>
@@ -179,7 +218,7 @@ export default function AvailabilityCalendar() {
                                                     Free
                                                 </span>
                                             )}
-                                        </div>
+                                        </button>
                                     );
                                 })}
                             </div>
@@ -197,13 +236,17 @@ export default function AvailabilityCalendar() {
                                 <div className="w-5 h-5 rounded bg-rose-100 border border-rose-200 flex items-center justify-center shrink-0">
                                     <ShieldAlert size={12} className="text-rose-600" />
                                 </div>
-                                <p><strong>Blocked Days:</strong> Locked dates will automatically reject new customer proposals at the database write boundary.</p>
+                                <p><strong>Blocked days:</strong> organizers cannot send you new offers for these dates. Click a free day to block it, click again to free it.</p>
                             </div>
                             <div className="flex gap-2.5">
                                 <div className="w-5 h-5 rounded bg-emerald-100 border border-emerald-200 flex items-center justify-center shrink-0">
                                     <Check size={12} className="text-emerald-600" />
                                 </div>
-                                <p><strong>Free Days:</strong> Default state. Customers are allowed to book direct listings or send quote requests.</p>
+                                <p><strong>Free days:</strong> organizers can book you or send offers.</p>
+                            </div>
+                            <div className="flex gap-2.5">
+                                <div className="w-5 h-5 rounded bg-brand/15 border border-brand/30 shrink-0" />
+                                <p><strong>Booked days:</strong> a confirmed booking already takes the day. Hover a day to see which.</p>
                             </div>
                         </div>
                     </div>

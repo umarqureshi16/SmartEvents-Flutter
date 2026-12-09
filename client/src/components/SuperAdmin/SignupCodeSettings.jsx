@@ -12,7 +12,7 @@ const CODES = {
     admin: {
         endpoint: '/super-admin/signup-code',
         title: 'Admin access code',
-        description: 'Admins enter this code every time they sign in, after their email and password. Give it only to the admins you create.',
+        description: 'Admins enter this code when they sign up and every time they sign in. The code set on the server (ADMIN_SIGNUP_CODE on Render) always works; a code set here works as well.',
         envName: 'ADMIN_SIGNUP_CODE',
         noneLabel: 'Not set: admins sign in without a code',
         saved: 'Admin access code updated. Tell your admins the new code.',
@@ -93,7 +93,7 @@ const SignupCodeSettings = ({ kind = 'admin' }) => {
             <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                 <div>
                     <dt className="text-[10px] font-black uppercase tracking-widest text-muted">Current source</dt>
-                    <dd className="text-fg font-semibold">{status ? SOURCE_LABEL[status.source] : 'Unavailable'}</dd>
+                    <dd className="text-fg font-semibold">{status ? `${SOURCE_LABEL[status.source]}${status.alsoEnvironment ? ` and the server setting (${cfg.envName})` : ''}` : 'Unavailable'}</dd>
                 </div>
                 {status?.updatedAt && (
                     <div>

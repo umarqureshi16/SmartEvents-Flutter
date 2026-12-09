@@ -174,7 +174,10 @@ export default function ManageEvents() {
                                     {event.hidden && (
                                         <p className="mt-1 text-[11px] font-bold text-rose-500">Hidden from the public by an admin{event.moderation?.reason ? `: ${event.moderation.reason}` : ''}</p>
                                     )}
-                                    <Badge tone="brand">{event.category}</Badge>
+                                    <span className="flex gap-1.5 shrink-0">
+                                        {event.date && new Date(event.endDate || event.date).getTime() < Date.now() - 24 * 3600 * 1000 && <Badge tone="neutral">Past</Badge>}
+                                        <Badge tone="brand">{event.category}</Badge>
+                                    </span>
                                 </div>
                                 <p className="text-sm text-muted line-clamp-2">{event.description}</p>
                                 <div className="flex flex-wrap gap-3 text-xs text-muted font-medium">
@@ -186,9 +189,9 @@ export default function ManageEvents() {
                                         <MapPin size={13} className="text-brand" aria-hidden="true" />
                                         {event.location}
                                     </span>
-                                    <span className="flex items-center gap-1.5">
+                                    <span className="flex items-center gap-1.5" title="Capacity">
                                         <Users size={13} className="text-brand" aria-hidden="true" />
-                                        {event.capacity}
+                                        {event.capacity} {event.capacity === 1 ? 'guest' : 'guests'}
                                     </span>
                                 </div>
                             </div>

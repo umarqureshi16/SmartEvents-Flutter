@@ -447,7 +447,7 @@ export default function DynamicNavbar({ user, onLogout }) {
                                                             <p className="text-xs font-bold truncate">{user.name}</p>
                                                             <p className="text-[10px] text-slate-400 truncate">{user.email}</p>
                                                             <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-emerald-400/15 text-emerald-400 text-[9px] font-black uppercase tracking-wider">
-                                                                {user.role}
+                                                                {({ customer: 'Organizer', provider: 'Vendor', admin: 'Admin', superadmin: 'Super admin' }[user.role] || user.role)}
                                                             </span>
                                                         </div>
                                                         {quickLinks.map(({ label, path, icon: Icon }) => (

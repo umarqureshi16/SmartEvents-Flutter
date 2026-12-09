@@ -96,7 +96,7 @@ const FraudDetectionCenter = ({ risks = [], onGovern, busyId }) => {
                                             <span className="text-[10px] font-mono text-muted mt-1 block">{risk.score}/100</span>
                                         </td>
                                         <td className="py-4 px-2">
-                                            <span className="text-sm font-black text-fg">{risk.trustScore ?? '—'}</span>
+                                            <span className="text-sm font-black text-fg">{risk.trustScore ?? 'New'}</span>
                                         </td>
                                         <td className="py-4 px-2 text-right">
                                             <div className="flex items-center justify-end gap-2">

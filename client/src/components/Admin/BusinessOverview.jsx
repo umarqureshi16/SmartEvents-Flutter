@@ -4,6 +4,9 @@ import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recha
 import { Users, Banknote, Lock, CheckCircle2, Percent, Search } from 'lucide-react';
 import axios from '../../api/axios';
 import { Badge, formatCurrency, formatDate, BOOKING_STATUS } from '../ui';
+import { fromBase } from '../../utils/money';
+
+const compact = (usd) => new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(fromBase(usd));
 
 const STATUSES = [['all', 'All'], ['open', 'Open'], ['confirmed', 'Confirmed'], ['completed', 'Completed'], ['disputed', 'Disputed'], ['cancelled', 'Cancelled']];
 const ROLE = { customer: 'Organizers', provider: 'Vendors', admin: 'Admins', superadmin: 'Super admins' };
@@ -66,7 +69,7 @@ export default function BusinessOverview() {
     return (
         <div className="space-y-6">
             <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
-                <Kpi icon={Users} label="Accounts" value={accounts.total} sub={`${accounts.byRole.customer || 0} organizers · ${accounts.byRole.provider || 0} vendors`} />
+                <Kpi icon={Users} label="Accounts" value={accounts.total} sub={`${accounts.byRole.customer || 0} organizer${accounts.byRole.customer === 1 ? '' : 's'} · ${accounts.byRole.provider || 0} vendor${accounts.byRole.provider === 1 ? '' : 's'}`} />
                 <Kpi icon={CheckCircle2} label="Bookings" value={bookings.total} sub={`${bookings.open} open · ${bookings.byStatus.confirmed || 0} confirmed`} onClick={() => jump('all')} />
                 <Kpi icon={Banknote} label="Gross value" value={formatCurrency(revenue.gross)} sub="confirmed + completed" onClick={() => jump('confirmed')} />
                 <Kpi icon={Lock} label="Held in escrow" value={formatCurrency(revenue.heldInEscrow)} sub="until organizers confirm" onClick={() => jump('confirmed')} />
@@ -81,7 +84,7 @@ export default function BusinessOverview() {
                         <ResponsiveContainer width="100%" height="100%">
                             <BarChart data={revenue.byMonth.map((m) => ({ ...m, name: monthLabel(m.month) }))}>
                                 <XAxis dataKey="name" stroke="currentColor" className="text-muted" fontSize={11} tickLine={false} axisLine={false} />
-                                <YAxis stroke="currentColor" className="text-muted" fontSize={11} tickLine={false} axisLine={false} width={50} />
+                                <YAxis stroke="currentColor" className="text-muted" fontSize={11} tickLine={false} axisLine={false} width={50} tickFormatter={compact} />
                                 <Tooltip formatter={(v) => formatCurrency(v)} cursor={{ fill: 'rgba(99,102,241,0.08)' }} />
                                 <Bar dataKey="value" name="Booking value" fill="#6366f1" radius={[6, 6, 0, 0]} />
                             </BarChart>

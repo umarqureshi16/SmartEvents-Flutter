@@ -92,6 +92,9 @@ exports.blockDate = async (req, res) => {
         if (req.user.role !== 'provider') return res.status(403).json({ message: 'Provider access required' });
         const { date } = req.body;
         if (!date) return res.status(400).json({ message: 'Date is required' });
+        const when = new Date(date);
+        if (Number.isNaN(when.getTime())) return res.status(400).json({ success: false, message: 'That is not a valid date.' });
+        if (when.getTime() < Date.now() - 24 * 3600 * 1000) return res.status(400).json({ success: false, message: 'That day has already passed, so there is nothing to block.' });
 
         const profile = await VendorProfile.findOneAndUpdate(
             { userId: req.user.id },
@@ -175,6 +178,10 @@ exports.listPublicVendors = async (req, res) => {
                 { location: { $regex: escapeRegex(search), $options: 'i' } },
             ];
         }
+
+        // Only accounts that are vendors now: a profile left behind by an
+        // account whose role was changed (say, to admin) is not listed.
+        query.userId = { $in: await require('../models/User').find({ role: 'provider', status: 'active' }).distinct('_id') };
 
         const skip = (Number(page) - 1) * Number(limit);
 

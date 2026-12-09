@@ -71,7 +71,7 @@ const GlobalAuditLogs = ({ logs = [] }) => {
                                         {String(log.action).replace(/_/g, ' ')}
                                     </p>
                                     <p className="text-[10px] text-muted font-mono truncate">
-                                        {log.targetType}
+                                        {log.target ? `${log.actor?.name ? `${log.actor.name} → ` : ''}${log.target.name}${log.target.email ? ` (${log.target.email})` : ''}` : log.targetType}
                                         {log.metadata?.resolution ? ` · ${log.metadata.resolution}` : ''}
                                         {log.metadata?.newRole ? ` · ${log.metadata.newRole}` : ''}
                                     </p>

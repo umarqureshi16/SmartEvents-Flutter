@@ -15,7 +15,7 @@ describe('Super admin can change the admin signup code', () => {
         expect(JSON.stringify(res.body)).not.toContain('env-admin-code-123');
     });
 
-    test('a new code replaces the environment code and is stored hashed', async () => {
+    test('a console code is stored hashed and works next to the environment code', async () => {
         const sa = await makeUser('superadmin');
         const admin = await makeUser('admin');
         const res = await api().put('/api/v1/super-admin/signup-code').set(auth(sa.token)).send({ code: NEW_CODE });
@@ -26,10 +26,13 @@ describe('Super admin can change the admin signup code', () => {
         const stored = await PlatformSetting.findOne({ key: 'adminSignupCodeHash' });
         expect(stored.value).not.toBe(NEW_CODE);
 
-        // Admins now need the new code to sign in; the old environment code no longer works.
+        // Both codes sign an admin in: the one set on the server (Render) always
+        // works, so the owner can never be locked out by a console change.
         const signIn = (adminCode) => api().post('/api/v1/auth/login').send({ email: admin.email, password: PASSWORD, adminCode });
-        expect((await signIn('env-admin-code-123')).status).toBe(403);
+        expect((await signIn('env-admin-code-123')).status).toBe(200);
         expect((await signIn(NEW_CODE)).status).toBe(200);
+        expect((await signIn('not-the-code-1')).status).toBe(403);
+        expect(res.body.data.alsoEnvironment).toBe(true);
 
         const log = await AuditLog.findOne({ action: 'ADMIN_SIGNUP_CODE_CHANGED' });
         expect(log).toBeTruthy();

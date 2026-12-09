@@ -39,12 +39,30 @@ describe('Simulated escrow (FR-05)', () => {
 
     test('the customer completing the booking releases the funds', async () => {
         await put('accept', provider);
+        await Booking.updateOne({ _id: bookingId }, { 'eventDetails.date': new Date(Date.now() - 86400000) }); // the event has happened
         const res = await put('complete', customer);
         expect(res.status).toBe(200);
         const e = await escrow();
         expect(e.status).toBe('released');
         expect(e.settledAt).toBeTruthy();
         expect((await Booking.findById(bookingId)).status).toBe('completed');
+    });
+
+    test('delivery cannot be confirmed before the event date', async () => {
+        await put('accept', provider);
+        const res = await put('complete', customer);
+        expect(res.status).toBe(400);
+        expect(res.body.message).toMatch(/once it has taken place/);
+        expect((await escrow()).status).toBe('held');
+    });
+
+    test('an offer whose date has passed can only be declined', async () => {
+        await Booking.updateOne({ _id: bookingId }, { 'eventDetails.date': new Date(Date.now() - 3 * 86400000) });
+        const accept = await put('accept', provider);
+        expect(accept.status).toBe(400);
+        expect(accept.body.message).toMatch(/date of this event has passed/);
+        expect((await api().post(`/api/v1/bookings/${bookingId}/negotiate`).set(auth(provider.token)).send({ price: 900 })).status).toBe(400);
+        expect((await put('reject', provider)).status).toBe(200);
     });
 
     test('the provider cannot release their own funds', async () => {

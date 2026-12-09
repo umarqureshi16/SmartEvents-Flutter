@@ -13,6 +13,7 @@ import { useSelector } from 'react-redux';
 import DesignStudio from '../../components/design/DesignStudio';
 import { useConfirm } from '../../components/ui';
 import { formatMoney, toBase, fromBase } from '../../utils/money';
+import { datePassed } from '../../utils/offers';
 
 const money = (n) => formatMoney(n);
 const idOf = (x) => (x?._id || x)?.toString();
@@ -201,6 +202,7 @@ const NegotiationPage = () => {
     const listed = booking.eventId?.price || booking.serviceId?.price || history[0]?.price || current;
     const last = history[history.length - 1];
     const lastIsMine = last ? idOf(last.offeredBy) === myId : !iAmVendor;
+    const passed = datePassed(booking);
     const myTurn = open && !lastIsMine;
     const diff = listed ? Math.round(((current - listed) / listed) * 100) : 0;
     const offers = history.filter((h) => ['offer', 'counter'].includes(h.action || 'counter'));
@@ -278,12 +280,19 @@ const NegotiationPage = () => {
                                     {accepted ? <Handshake size={15} aria-hidden="true" /> : !open ? <XCircle size={15} aria-hidden="true" /> : myTurn ? <Clock size={15} aria-hidden="true" /> : <Loader2 size={15} className="animate-spin" aria-hidden="true" />}
                                     {accepted ? 'Deal agreed. Escrow holds the amount until delivery.'
                                         : !open ? `This negotiation was ${statusLabel}.`
+                                            : passed ? 'The date of this event has passed, so the offer can no longer be agreed or changed.'
                                             : myTurn ? 'Your turn: accept, decline or counter.'
                                                 : `Waiting for ${otherName}. You can still change your offer or send a message.`}
                                 </div>
 
                                 {/* Actions */}
-                                {open && myTurn && !editing && (
+                                {open && passed && (
+                                    <button type="button" onClick={decline} disabled={isSubmitting}
+                                        className="w-full py-2.5 rounded-xl flex items-center justify-center gap-1.5 font-bold text-xs border border-rose-500/30 text-rose-500 hover:bg-rose-500/10 transition disabled:opacity-50">
+                                        <X size={14} aria-hidden="true" /> Decline and close
+                                    </button>
+                                )}
+                                {open && !passed && myTurn && !editing && (
                                     <div className="space-y-3">
                                         <div className="grid grid-cols-2 gap-2">
                                             <button type="button" onClick={decline} disabled={isSubmitting}
@@ -313,7 +322,7 @@ const NegotiationPage = () => {
                                     </div>
                                 )}
 
-                                {open && !myTurn && last && !editing && (
+                                {open && !passed && !myTurn && last && !editing && (
                                     <button type="button" onClick={() => { setEditing(true); setCounterPrice(fromBase(last.price)); setNote(last.message || ''); }}
                                         className="w-full py-2.5 rounded-xl border border-border text-fg hover:border-brand hover:text-brand flex items-center justify-center gap-1.5 font-bold text-xs transition">
                                         <Pencil size={14} aria-hidden="true" /> Change my offer

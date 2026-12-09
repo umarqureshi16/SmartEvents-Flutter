@@ -47,7 +47,7 @@ const PlatformPulseFeed = ({ events = [], connected = false }) => (
                                         {String(ev.action || 'EVENT').replace(/_/g, ' ')}
                                     </p>
                                     <span className="text-[10px] text-muted font-mono shrink-0">
-                                        {ev.at ? new Date(ev.at).toLocaleTimeString() : 'now'}
+                                        {ev.at ? (new Date(ev.at).toDateString() === new Date().toDateString() ? new Date(ev.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : new Date(ev.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) : 'now'}
                                     </span>
                                 </div>
                                 <p className="text-[10px] text-muted mt-1 leading-relaxed">

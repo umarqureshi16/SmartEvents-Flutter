@@ -8,6 +8,7 @@ import {
 import axios from '../../api/axios';
 import { Badge, formatCurrency, formatDateRange, BOOKING_STATUS } from '../ui';
 import { toBase } from '../../utils/money';
+import { datePassed } from '../../utils/offers';
 
 const DAY = 86400000;
 const titleOf = (b) => b.eventId?.title || b.serviceId?.title || b.designConcepts?.find((c) => c.selected)?.title || b.eventDetails?.eventType || 'Custom booking';
@@ -61,7 +62,8 @@ function Bars({ rows, onPick, active }) {
 
 function Negotiation({ b, myId, onChanged, role }) {
     const last = lastMove(b);
-    const myTurn = last && !isMine(last, myId);
+    const passed = datePassed(b);
+    const myTurn = !passed && last && !isMine(last, myId);
     const mine = [...(b.negotiationHistory || [])].reverse().find((h) => isMine(h, myId));
     const theirs = [...(b.negotiationHistory || [])].reverse().find((h) => h.offeredBy && !isMine(h, myId));
     const [price, setPrice] = useState('');
@@ -86,7 +88,7 @@ function Negotiation({ b, myId, onChanged, role }) {
     };
 
     return (
-        <Row b={b} role={role} right={<Badge tone={myTurn ? 'warning' : 'neutral'}>{myTurn ? 'Your turn' : 'Waiting'}</Badge>}>
+        <Row b={b} role={role} right={<Badge tone={passed ? 'danger' : myTurn ? 'warning' : 'neutral'}>{passed ? 'Date passed' : myTurn ? 'Your turn' : 'Waiting'}</Badge>}>
             <div className="grid grid-cols-2 gap-2 text-center">
                 <div className="bg-surface border border-border rounded-xl py-1.5">
                     <p className="text-[10px] text-muted font-bold uppercase">Your offer</p>
@@ -109,6 +111,8 @@ function Negotiation({ b, myId, onChanged, role }) {
                         {busy === 'counter' ? 'Sending…' : 'Counter'}
                     </button>
                 </div>
+            ) : passed ? (
+                <p className="text-[11px] text-danger font-semibold">The event date has passed, so this offer can no longer be agreed. <Link to={`/negotiate/${b._id}`} className="text-brand font-bold">Open it to decline</Link></p>
             ) : (
                 <p className="text-[11px] text-muted flex items-center gap-1"><Clock size={11} aria-hidden="true" />Waiting for {otherOf(b, role)?.name || 'the other side'} to reply. <Link to={`/negotiate/${b._id}`} className="text-brand font-bold">Open the thread</Link></p>
             )}
@@ -182,7 +186,7 @@ export default function BookingInsight({ kind, bookings, myId, onClose, onChange
         }
         if (kind === 'negotiating') {
             const list = by(['pending', 'negotiating']);
-            const yourTurn = list.filter((b) => { const l = lastMove(b); return l && !isMine(l, myId); });
+            const yourTurn = list.filter((b) => { const l = lastMove(b); return l && !datePassed(b) && !isMine(l, myId); });
             return {
                 summary: [['Open offers', list.length], ['Your turn', yourTurn.length], [role === 'provider' ? 'Waiting on organizer' : 'Waiting on vendor', list.length - yourTurn.length]],
                 list: [...yourTurn, ...list.filter((b) => !yourTurn.includes(b))],

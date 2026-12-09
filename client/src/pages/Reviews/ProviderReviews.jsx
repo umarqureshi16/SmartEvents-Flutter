@@ -60,7 +60,7 @@ export default function ProviderReviews() {
                 <div className="adyen-card p-6 bg-surface border border-border rounded-3xl flex justify-between items-center shadow-sm">
                     <div>
                         <span className="text-[10px] font-mono text-muted uppercase font-bold block">TOTAL REVIEWS</span>
-                        <span className="text-3xl font-black text-success">{reviews.length} Feedbacks</span>
+                        <span className="text-3xl font-black text-success">{reviews.length} {reviews.length === 1 ? 'review' : 'reviews'}</span>
                     </div>
                     <div className="w-12 h-12 rounded-2xl bg-success/10 border border-success/20 flex items-center justify-center text-success">
                         <MessageSquare size={20} />
@@ -92,7 +92,7 @@ export default function ProviderReviews() {
                                         </div>
                                         <div>
                                             <h4 className="text-xs font-bold text-fg">{r.user?.name}</h4>
-                                            <span className="text-[9px] text-muted font-mono font-bold block">{new Date(r.createdAt).toLocaleDateString()}</span>
+                                            <span className="text-[9px] text-muted font-mono font-bold block">{new Date(r.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
                                         </div>
                                     </div>
                                     <div className="flex items-center gap-0.5 text-amber-500">

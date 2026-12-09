@@ -11,6 +11,7 @@ import StatCard from '../../components/common/StatCard';
 import BookingInsight from '../../components/Dashboard/BookingInsight';
 import { AttentionList, NextUp, Panel, QuickGrid } from '../../components/Dashboard/DashboardBits';
 import StarRating from '../../components/reviews/StarRating';
+import { datePassed } from '../../utils/offers';
 import {
     Badge, Button, EmptyState, ErrorState, Skeleton, SkeletonList, formatCurrency, formatDateRange, BOOKING_STATUS } from '../../components/ui';
 
@@ -72,7 +73,7 @@ export default function ProviderDashboard({ user }) {
         const booked = bookings.filter((b) => ['confirmed', 'completed'].includes(b.status));
         return {
             open: open.length,
-            yourTurn: open.filter((b) => { const l = b.negotiationHistory?.[b.negotiationHistory.length - 1]; return l && String(l.offeredBy?._id || l.offeredBy) !== myId; }).length,
+            yourTurn: open.filter((b) => { const l = b.negotiationHistory?.[b.negotiationHistory.length - 1]; return l && !datePassed(b) && String(l.offeredBy?._id || l.offeredBy) !== myId; }).length,
             upcoming: bookings.filter((b) => b.status === 'confirmed').length,
             revenue: booked.reduce((t, b) => t + (b.offerPrice || 0), 0),
             released: booked.filter((b) => b.status === 'completed' || b.escrow?.status === 'released').reduce((t, b) => t + (b.offerPrice || 0), 0),
@@ -88,7 +89,9 @@ export default function ProviderDashboard({ user }) {
         for (const b of bookings) {
             const last = b.negotiationHistory?.[b.negotiationHistory.length - 1];
             const who = b.customerId?.name || 'An organizer';
-            if (OPEN.includes(b.status) && last && String(last.offeredBy?._id || last.offeredBy) !== myId) {
+            if (OPEN.includes(b.status) && datePassed(b)) {
+                items.push({ key: `p${b._id}`, tone: 'danger', icon: CalendarDays, text: `The date of ${titleOf(b)} has passed. Decline the offer to close it.`, cta: 'Open', to: `/negotiate/${b._id}` });
+            } else if (OPEN.includes(b.status) && last && String(last.offeredBy?._id || last.offeredBy) !== myId) {
                 items.push({ key: `o${b._id}`, tone: 'warning', icon: MessageSquare, text: `${who} offered ${formatCurrency(last.price)} for ${titleOf(b)}`, cta: 'Reply', to: `/negotiate/${b._id}` });
             }
             if (b.status === 'confirmed' && b.eventDetails?.date) {
@@ -106,7 +109,7 @@ export default function ProviderDashboard({ user }) {
             if (missing.length) items.push({ key: 'profile', tone: 'brand', icon: Store, text: `Your public profile is missing a ${missing.join(', ')}.`, cta: 'Fix', to: '/my-profile' });
             if (!(pub?.services || []).length) items.push({ key: 'pkg', tone: 'brand', icon: Package, text: 'Add a package so organizers can book you from their planner.', cta: 'Add', to: '/services' });
         }
-        return items.slice(0, 6);
+        return items;
     }, [bookings, myId, profile, pub]);
 
     const shown = useMemo(() => bookings.filter((b) => (
@@ -156,7 +159,7 @@ export default function ProviderDashboard({ user }) {
                 <StatCard label="OPEN OFFERS" value={stats.open} icon={Inbox} tone="warning" subtext={stats.yourTurn ? `${stats.yourTurn} waiting on you` : 'Accept or counter'} onClick={() => setInsight('negotiating')} />
                 <StatCard label="UPCOMING JOBS" value={stats.upcoming} icon={CheckCircle2} tone="success" subtext="Countdown and design brief" onClick={() => setInsight('confirmed')} />
                 <StatCard label="REVENUE" value={formatCurrency(stats.revenue)} icon={Banknote} tone="success" subtext={`${formatCurrency(stats.released)} released`} onClick={() => setInsight('committed')} />
-                <StatCard label="RATING" value={profile?.reviewsCount ? profile.rating.toFixed(1) : 'New'} icon={Star} subtext={`${profile?.reviewsCount || 0} reviews · trust ${profile?.trustScore ?? 70}`} onClick={() => navigate('/my-profile?section=reviews')} />
+                <StatCard label="RATING" value={profile?.reviewsCount ? profile.rating.toFixed(1) : 'New'} icon={Star} subtext={`${profile?.reviewsCount || 0} review${profile?.reviewsCount === 1 ? '' : 's'} · trust ${profile?.trustScore ?? 'new'}`} onClick={() => navigate('/my-profile?section=reviews')} />
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
@@ -197,7 +200,8 @@ export default function ProviderDashboard({ user }) {
                                 {shown.map((b) => {
                                     const st = BOOKING_STATUS[b.status] || { label: b.status, tone: 'neutral' };
                                     const last = b.negotiationHistory?.[b.negotiationHistory.length - 1];
-                                    const yourTurn = OPEN.includes(b.status) && last && String(last.offeredBy?._id || last.offeredBy) !== myId;
+                                    const passed = datePassed(b);
+                                    const yourTurn = !passed && OPEN.includes(b.status) && last && String(last.offeredBy?._id || last.offeredBy) !== myId;
                                     return (
                                         <li key={b._id}>
                                             <Link to={`/negotiate/${b._id}`} className="h-full p-3 rounded-2xl bg-surface-2 border border-border hover:border-brand/50 transition-colors flex items-center gap-3">
@@ -208,7 +212,7 @@ export default function ProviderDashboard({ user }) {
                                                 </span>
                                                 <span className="text-right shrink-0 space-y-1">
                                                     <span className="block text-sm font-black text-success">{formatCurrency(b.offerPrice)}</span>
-                                                    {yourTurn ? <Badge tone="warning">Your turn</Badge> : <Badge tone={st.tone}>{st.label}</Badge>}
+                                                    {passed ? <Badge tone="danger">Date passed</Badge> : yourTurn ? <Badge tone="warning">Your turn</Badge> : <Badge tone={st.tone}>{st.label}</Badge>}
                                                 </span>
                                             </Link>
                                         </li>
@@ -221,7 +225,7 @@ export default function ProviderDashboard({ user }) {
                 </div>
 
                 <aside className="space-y-6">
-                    <AttentionList items={todo} />
+                    <AttentionList items={todo.slice(0, 6)} />
 
                     <Panel title="Reputation" icon={ShieldCheck} action={<Link to="/my-profile?section=trust" className="text-xs font-bold text-brand">How it works</Link>}>
                         <div className="flex items-center gap-4">
@@ -231,7 +235,7 @@ export default function ProviderDashboard({ user }) {
                             </span>
                             <div className="space-y-1 min-w-0">
                                 <StarRating value={profile?.rating || 0} size={14} showValue count={profile?.reviewsCount || 0} />
-                                <p className="text-xs text-muted">{pStats.completedBookings || 0} events delivered</p>
+                                <p className="text-xs text-muted">{pStats.completedBookings || 0} {pStats.completedBookings === 1 ? "event" : "events"} delivered</p>
                             </div>
                         </div>
                         <dl className="grid grid-cols-3 gap-2 mt-4 text-center">

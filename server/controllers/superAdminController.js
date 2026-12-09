@@ -101,7 +101,7 @@ class SuperAdminController {
             .limit(limit)
             .populate('actor', 'name email')
             .lean();
-        res.json({ success: true, data: logs });
+        res.json({ success: true, data: await require('../services/auditTargets').withTargets(logs) });
     });
 
     /** Behavioural risk score for every provider. */

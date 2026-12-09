@@ -3,7 +3,7 @@ import axios from '../../api/axios';
 import { useConfirm } from '../../components/ui';
 import { toast } from 'react-hot-toast';
 import { Plus, Trash2, Calendar, Package, ArrowLeft, Star, Tag, Users, CheckCircle2 } from 'lucide-react';
-import { formatMoney, toBase } from '../../utils/money';
+import { formatMoney, toBase, getMoney } from '../../utils/money';
 
 const CATEGORY_MAP = {
     venue: 'Venue & Hall',
@@ -25,7 +25,7 @@ function Services() {
         price: '',
         description: '',
         eventType: 'Wedding',
-        location: 'Chicago, IL'
+        location: ''
     });
 
     const fetchServices = async () => {
@@ -66,7 +66,7 @@ function Services() {
             if (res.status === 201) {
                 toast.success(`Service "${newService.title}" added to catalog!`);
                 setShowAddForm(false);
-                setNewService({ title: '', category: 'catering', price: '', description: '', eventType: 'Wedding', location: 'Chicago, IL' });
+                setNewService({ title: '', category: 'catering', price: '', description: '', eventType: 'Wedding', location: '' });
                 fetchServices();
             }
         } catch (err) {
@@ -138,14 +138,14 @@ function Services() {
                                 >
                                     <option value="venue">Venue & Hall</option>
                                     <option value="catering">Catering & Dining</option>
-                                    <option value="decoration">Decoration & Design</option>
+                                    <option value="decoration">Decoration & Florals</option>
                                     <option value="photography">Photography & Cinema</option>
                                     <option value="music">Music & Stage AV</option>
                                     <option value="makeup">Makeup Artist</option>
                                 </select>
                             </div>
                             <div>
-                                <label className="text-fg block mb-1">Starting Price ($)</label>
+                                <label className="text-fg block mb-1">Starting Price ({getMoney().currency})</label>
                                 <input
                                     type="number"
                                     required
@@ -164,7 +164,7 @@ function Services() {
                                     type="text"
                                     value={newService.location}
                                     onChange={(e) => setNewService({ ...newService, location: e.target.value })}
-                                    placeholder="e.g. Chicago, IL"
+                                    placeholder="e.g. Lahore"
                                     className="w-full bg-bg border border-border rounded-xl px-3.5 py-2.5 outline-none focus:border-success"
                                 />
                             </div>

@@ -35,6 +35,9 @@ const schema = z.object({
     // Secret code that unlocks self-signup for admin / superadmin accounts.
     // Leave unset to disable elevated self-signup entirely.
     ADMIN_SIGNUP_CODE: z.string().trim().optional(),
+    // Optional separate code for admin sign-in. Either environment code (this
+    // or ADMIN_SIGNUP_CODE) always works, even after a code is set in the console.
+    ADMIN_LOGIN_CODE: z.string().trim().optional(),
     // The Super Admin's sign-in code (no email or password). Can be replaced from
     // the console, which then takes precedence. Unset: code sign-in is off.
     SUPERADMIN_LOGIN_CODE: z.string().trim().optional(),

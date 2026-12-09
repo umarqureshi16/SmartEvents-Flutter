@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import axios from '../api/axios';
-import { formatMoney } from '../utils/money';
+import { formatMoney, fromBase, getMoney } from '../utils/money';
 
 function Home({ user }) {
     const navigate = useNavigate();
@@ -283,7 +283,7 @@ function Home({ user }) {
 
                     <div className="space-y-2 col-span-2 md:col-span-1">
                         <div className="text-3xl md:text-5xl font-black text-emerald-400 font-mono">
-                            {statsVisible ? '$4.5M+' : '$0'}
+                            {statsVisible ? `${getMoney().currency} ${new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(fromBase(4500000))}+` : formatMoney(0)}
                         </div>
                         <p className="text-xs text-slate-300 font-semibold uppercase">Escrow Volume</p>
                     </div>
@@ -481,14 +481,14 @@ function Home({ user }) {
 
                             <div className="space-y-3 text-xs leading-relaxed font-semibold">
                                 <div className="bg-white/5 border border-white/10 p-3 rounded-2xl max-w-[85%] text-slate-300">
-                                    "I need a catering vendor for 300 guests in Chicago with a maximum budget of $4,000."
+                                    "I need a catering vendor for 300 guests in Lahore with a maximum budget of {formatMoney(4000)}."
                                 </div>
                                 <div className="bg-success/10 border border-success/20 p-3 rounded-2xl max-w-[85%] ml-auto text-white space-y-2">
                                     <p>I found 3 verified caterers matching your budget. I can draft an RFP with the following breakdown:</p>
                                     <ul className="list-disc list-inside text-slate-300 text-[11px] font-mono">
-                                        <li>Catering quote: $3,600</li>
-                                        <li>Service fee: $200</li>
-                                        <li>Remaining margin: $200</li>
+                                        <li>Catering quote: {formatMoney(3600)}</li>
+                                        <li>Service fee: {formatMoney(200)}</li>
+                                        <li>Remaining margin: {formatMoney(200)}</li>
                                     </ul>
                                 </div>
                             </div>

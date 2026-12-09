@@ -164,6 +164,7 @@ describe('AI assistant: the full booking workflow', () => {
         expect(b.status).toBe('confirmed');
         expect(b.escrow.status).toBe('held');
 
+        await Booking.updateOne({ _id: bookingId }, { 'eventDetails.date': new Date(Date.now() - 86400000) }); // the event has happened
         expect((await execute(cust.token, 'complete_booking', { bookingId })).status).toBe(200);
         b = await Booking.findById(bookingId);
         expect(b.status).toBe('completed');

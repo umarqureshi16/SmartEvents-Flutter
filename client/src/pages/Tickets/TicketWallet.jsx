@@ -102,7 +102,7 @@ export default function TicketWallet({ user }) {
                                 {b.eventId.image ? <img src={b.eventId.image} alt="" className="w-12 h-12 rounded-xl object-cover shrink-0" /> : <span className="w-12 h-12 rounded-xl bg-success/10 text-success flex items-center justify-center shrink-0"><QrCode size={20} aria-hidden="true" /></span>}
                                 <span className="min-w-0 flex-1">
                                     <span className="block text-sm font-bold text-fg truncate">{b.eventId.title}</span>
-                                    <span className="block text-[11px] text-muted">{new Date(b.eventDetails?.date || b.eventId.date).toLocaleDateString()}</span>
+                                    <span className="block text-[11px] text-muted">{new Date(b.eventDetails?.date || b.eventId.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
                                 </span>
                                 <button
                                     disabled={issuing === b._id}
@@ -159,7 +159,7 @@ export default function TicketWallet({ user }) {
                             <div className="space-y-1 text-xs text-muted font-semibold pt-1">
                                 <div className="flex items-center gap-2">
                                     <Calendar size={14} className="text-success" />
-                                    <span>{new Date(ticket.event?.date).toLocaleDateString()}</span>
+                                    <span>{new Date(ticket.event?.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
                                 </div>
                                 <div className="flex items-center gap-2">
                                     <MapPin size={14} className="text-success" />
@@ -230,7 +230,7 @@ export default function TicketWallet({ user }) {
                             <div className="text-xs font-semibold text-muted space-y-2 pt-2 border-t border-border">
                                 <div className="flex justify-between">
                                     <span>Date:</span>
-                                    <span className="text-fg">{new Date(selectedTicket.event?.date).toLocaleDateString()}</span>
+                                    <span className="text-fg">{new Date(selectedTicket.event?.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
                                 </div>
                                 <div className="flex justify-between">
                                     <span>Venue:</span>

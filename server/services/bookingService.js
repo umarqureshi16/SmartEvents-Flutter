@@ -191,6 +191,19 @@ class BookingService {
         }
     }
 
+    /**
+     * An offer for a date that has already gone by cannot be agreed or
+     * countered any more (a day of grace covers time zones); it can still be
+     * declined, which closes it.
+     */
+    async assertDateNotPassed(booking) {
+        let date = booking.eventDetails?.date;
+        if (!date && booking.eventId) date = (await Event.findById(booking.eventId).select('date').lean())?.date;
+        if (date && new Date(date).getTime() < Date.now() - 24 * 3600 * 1000) {
+            throw new BadRequestError('The date of this event has passed, so this offer can no longer be agreed or changed. Decline it to close it.');
+        }
+    }
+
     async negotiate(bookingId, price, message, userId) {
         const booking = await Booking.findById(bookingId);
         if (!booking) throw new NotFoundError('Booking not found.');
@@ -200,6 +213,7 @@ class BookingService {
         if (!['pending', 'negotiating'].includes(booking.status)) {
             throw new ConflictError(`Cannot negotiate on a ${booking.status} booking.`);
         }
+        await this.assertDateNotPassed(booking);
 
         booking.status = 'negotiating';
         booking.lastPrice = booking.offerPrice;
@@ -321,6 +335,7 @@ class BookingService {
         if (!last || String(last.offeredBy) !== String(userId)) {
             throw new ConflictError('You can only change your own latest offer, before the other side answers it.');
         }
+        await this.assertDateNotPassed(booking);
         if (last.previousPrice === undefined) last.previousPrice = last.price;
         last.price = price;
         if (message !== undefined) last.message = message;
@@ -392,10 +407,20 @@ class BookingService {
             if (last?.offeredBy && String(last.offeredBy) === String(userId)) {
                 throw new ConflictError('You cannot accept your own offer. Wait for the other party to respond.');
             }
+            await this.assertDateNotPassed(booking);
         }
         // Only the customer confirms delivery or reports a no-show.
         if ((status === 'completed' || status === 'no_show') && String(booking.customerId) !== String(userId)) {
             throw new ForbiddenError('Only the customer can mark a booking as completed or no-show.');
+        }
+        // Delivery (or a no-show) can only be reported once the event has begun;
+        // marking it earlier would release the escrow before anything happened.
+        if (status === 'completed' || status === 'no_show') {
+            let date = booking.eventDetails?.date;
+            if (!date && booking.eventId) date = (await Event.findById(booking.eventId).select('date').lean())?.date;
+            if (date && new Date(date).getTime() > Date.now() + 24 * 3600 * 1000) {
+                throw new BadRequestError(`This event is on ${new Date(date).toDateString()}. You can mark it ${status === 'completed' ? 'delivered' : 'as a no-show'} once it has taken place.`);
+            }
         }
 
         if (status === 'confirmed') {

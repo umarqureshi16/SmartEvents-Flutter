@@ -5,10 +5,11 @@ const PlatformSetting = require('../models/PlatformSetting');
 const AuditLog = require('../models/AuditLog');
 const { AppError, BadRequestError, ForbiddenError } = require('../utils/AppError');
 
-// The code that unlocks admin/superadmin self-signup.
-// A super admin can replace it from the console; the new code is stored as a
-// bcrypt hash in the database and takes precedence. Until that happens the
-// ADMIN_SIGNUP_CODE environment variable is used, so existing deployments keep working.
+// The code that unlocks admin sign-up and admin sign-in.
+// The codes in the hosting environment (ADMIN_SIGNUP_CODE, and the optional
+// ADMIN_LOGIN_CODE) always work: they belong to whoever runs the server. A
+// super admin can also set a code from the console; it is stored as a bcrypt
+// hash and works alongside them.
 const KEY = 'adminSignupCodeHash';
 const MIN_LENGTH = 8;
 const MAX_LENGTH = 100;
@@ -19,25 +20,22 @@ const sameString = (given, expected) => {
     return a.length === b.length && crypto.timingSafeEqual(a, b);
 };
 
+const envCodes = () => [env.ADMIN_SIGNUP_CODE, env.ADMIN_LOGIN_CODE].filter(Boolean);
+
 async function verify(code) {
+    const given = typeof code === 'string' ? code.trim() : '';
+    if (given && envCodes().some((c) => sameString(given, c))) return;
     const stored = await PlatformSetting.findOne({ key: KEY }).lean();
-    if (stored) {
-        if (!code || !(await bcrypt.compare(String(code), stored.value))) {
-            throw new ForbiddenError('Invalid admin signup code.');
-        }
-        return;
-    }
-    if (!env.ADMIN_SIGNUP_CODE) {
+    if (!stored && !envCodes().length) {
         throw new ForbiddenError('Admin signup is not enabled on this server.');
     }
-    if (!sameString(code, env.ADMIN_SIGNUP_CODE)) {
-        throw new ForbiddenError('Invalid admin signup code.');
-    }
+    if (stored && given && (await bcrypt.compare(given, stored.value))) return;
+    throw new ForbiddenError('Invalid admin signup code.');
 }
 
 // True when a code exists (console or environment).
 async function isConfigured() {
-    if (env.ADMIN_SIGNUP_CODE) return true;
+    if (envCodes().length) return true;
     return Boolean(await PlatformSetting.exists({ key: KEY }));
 }
 
@@ -61,10 +59,12 @@ async function verifyForSignIn(code) {
 // Where the active code comes from. The code itself is never returned.
 async function status() {
     const stored = await PlatformSetting.findOne({ key: KEY }).populate('updatedBy', 'name email').lean();
+    const inEnv = envCodes().length > 0;
     if (stored) {
-        return { enabled: true, source: 'console', updatedAt: stored.updatedAt, updatedBy: stored.updatedBy };
+        // The environment code keeps working next to the console one.
+        return { enabled: true, source: 'console', alsoEnvironment: inEnv, updatedAt: stored.updatedAt, updatedBy: stored.updatedBy };
     }
-    return { enabled: Boolean(env.ADMIN_SIGNUP_CODE), source: env.ADMIN_SIGNUP_CODE ? 'environment' : 'none' };
+    return { enabled: inEnv, source: inEnv ? 'environment' : 'none' };
 }
 
 async function change(code, actor, ipAddress) {

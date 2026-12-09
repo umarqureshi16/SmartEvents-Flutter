@@ -99,7 +99,7 @@ export default function ContentModeration() {
                                     <p className="font-bold text-fg text-sm truncate" title={it.title}>{it.title}</p>
                                     {it.subtitle && <p className={`text-xs text-muted ${it.type === 'reviews' ? 'line-clamp-2' : 'truncate'}`} title={it.subtitle}>{it.subtitle}</p>}
                                     <p className="text-[11px] text-muted truncate" title={[it.owner?.name, it.owner?.email].filter(Boolean).join(' · ')}>
-                                        {it.owner?.name || 'Unknown'}{it.owner?.email ? ` · ${it.owner.email}` : ''}{it.price != null ? ` · ${formatMoney(it.price)}` : ''} · {new Date(it.createdAt).toLocaleDateString()}
+                                        {it.owner?.name || 'Unknown'}{it.owner?.email ? ` · ${it.owner.email}` : ''}{it.price != null ? ` · ${formatMoney(it.price)}` : ''} · added {new Date(it.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
                                     </p>
                                     {it.hidden && <p className="text-[11px] text-rose-500 font-bold mt-0.5">Hidden: {it.moderation?.reason}</p>}
                                 </div>

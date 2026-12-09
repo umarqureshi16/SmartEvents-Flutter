@@ -112,7 +112,7 @@ export default function VendorReviews({ vendorId, onSummary }) {
                             </div>
                             <div className="text-right">
                                 <StarRating value={r.rating} size={14} />
-                                <p className="text-[10px] text-muted">{new Date(r.createdAt).toLocaleDateString()}</p>
+                                <p className="text-[10px] text-muted">{new Date(r.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
                             </div>
                         </div>
                         <p className="text-sm text-fg leading-relaxed">{r.comment}</p>

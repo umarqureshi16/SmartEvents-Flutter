@@ -35,7 +35,7 @@ export default function AdminPanel() {
     const navigate = useNavigate();
     // The tab lives in the address, so links and the back button open the right one.
     const activeTab = tabFromLocation(location);
-    const [stats, setStats] = useState({ totalUsers: 0, totalEvents: 0, totalBookings: 0 });
+    const [stats, setStats] = useState({ totalUsers: '…', totalEvents: '…', totalBookings: '…' }); // '…' until loaded, not a false 0
     const [disputesList, setDisputesList] = useState([]);
     const [auditLogs, setAuditLogs] = useState(null);
     const [busyId, setBusyId] = useState(null);
@@ -54,6 +54,7 @@ export default function AdminPanel() {
             setAuditLogs(logsRes.data.data || []);
         } catch {
             toast.error('Could not load the admin console.');
+            setStats({ totalUsers: '—', totalEvents: '—', totalBookings: '—' });
             setAuditLogs([]);
         }
     }, []);
@@ -97,7 +98,7 @@ export default function AdminPanel() {
                 <StatCard label="ACCOUNTS" value={stats.totalUsers} icon={Users} subtext="Manage accounts" onClick={() => setTab('users')} />
                 <StatCard label="BOOKINGS" value={stats.totalBookings} icon={Banknote} subtext="Money and bookings" onClick={() => setTab('business')} />
                 <StatCard label="EVENTS LISTED" value={stats.totalEvents} icon={Calendar} subtext="Moderate listings" onClick={() => setTab('content')} />
-                <StatCard label="OPEN DISPUTES" value={disputesList.length} icon={AlertCircle} subtext="Resolve" onClick={() => setTab('disputes')} />
+                <StatCard label="OPEN DISPUTES" value={stats.totalUsers === '…' ? '…' : disputesList.length} icon={AlertCircle} subtext="Resolve" onClick={() => setTab('disputes')} />
             </div>
 
             {activeTab === 'business' && <BusinessOverview />}
@@ -119,10 +120,10 @@ export default function AdminPanel() {
                                     <div className="min-w-0">
                                         <span className="font-bold text-fg">{(log.action || 'ACTION').replace(/_/g, ' ').toLowerCase().replace(/^./, (c) => c.toUpperCase())}</span>
                                         <p className="text-[11px] text-muted truncate">
-                                            By {log.actor?.name || log.actor?.email || 'System'} · {log.targetType}{log.metadata?.title ? ` · "${log.metadata.title}"` : ''}{log.metadata?.reason ? ` · ${log.metadata.reason}` : ''}
+                                            By {log.actor?.name || log.actor?.email || 'System'} · {log.target ? `on ${log.target.name}${log.target.email ? ` (${log.target.email})` : ''}` : log.targetType}{log.metadata?.newRole ? ` · now ${log.metadata.newRole}` : ''}{log.metadata?.title ? ` · "${log.metadata.title}"` : ''}{log.metadata?.reason ? ` · ${log.metadata.reason}` : ''}
                                         </p>
                                     </div>
-                                    <span className="text-[10px] font-mono text-muted shrink-0">{new Date(log.createdAt).toLocaleString()}</span>
+                                    <span className="text-[10px] font-mono text-muted shrink-0">{new Date(log.createdAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
                                 </li>
                             ))}
                         </ul>

@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 
 import axios from '../../api/axios';
+import { hasStarted } from '../../utils/offers';
 import StatCard from '../../components/common/StatCard';
 import {
     Button, Card, Badge, Textarea, Modal, useConfirm, SkeletonList, EmptyState, ErrorState,
@@ -96,7 +97,7 @@ function BookingRow({ booking, onOpen, onComplete, completing, menuItems }) {
                 <p className="text-[10px] text-muted">{canNegotiate ? 'current offer' : 'agreed'}</p>
             </div>
             <div className="order-4 col-span-2 md:col-span-1 flex items-center justify-end gap-2">
-                {booking.status === 'confirmed' && (
+                {booking.status === 'confirmed' && hasStarted(booking) && (
                     <Button size="sm" variant="secondary" icon={CheckCircle2} loading={completing} onClick={onComplete}>Complete</Button>
                 )}
                 <Button size="sm" onClick={onOpen}>{canNegotiate ? 'Negotiate' : 'View'} <ArrowRight size={12} aria-hidden="true" /></Button>

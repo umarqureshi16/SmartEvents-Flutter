@@ -3,7 +3,10 @@ import axios from '../../api/axios';
 import { toast } from 'react-hot-toast';
 import { Download, Banknote, TrendingUp, Calendar, CreditCard, ShieldCheck, ArrowRight } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
-import { formatMoney } from '../../utils/money';
+import { formatMoney, fromBase, getMoney } from '../../utils/money';
+
+const compact = (usd) => new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(fromBase(usd));
+const niceDate = (d) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
 export default function Revenue({ user }) {
     const [bookings, setBookings] = useState([]);
@@ -29,7 +32,7 @@ export default function Revenue({ user }) {
         const customerName = booking.customerId?.name || 'Valued Customer';
         const vendorName = user?.name || 'Verified Provider';
         const eventType = booking.eventDetails?.eventType || 'Event Service';
-        const date = new Date(booking.eventDetails?.date || booking.createdAt).toLocaleDateString();
+        const date = niceDate(booking.eventDetails?.date || booking.createdAt);
         const location = booking.eventDetails?.location || 'Main Ballroom';
         const price = booking.offerPrice;
         const status = { held: 'HELD IN ESCROW (SIMULATED)', released: 'RELEASED & SETTLED', refunded: 'REFUNDED TO CUSTOMER' }[booking.escrow?.status] || 'PENDING SETTLEMENT';
@@ -181,17 +184,17 @@ export default function Revenue({ user }) {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="adyen-card p-6 space-y-2 bg-surface border border-border shadow-sm">
                     <span className="text-[10px] font-mono text-muted uppercase font-bold">TOTAL ESCROW VOLUME</span>
-                    <div className="text-3xl font-black text-success">{formatMoney(totalVolume)}</div>
+                    <div className="text-3xl font-black text-success">{loading ? '…' : formatMoney(totalVolume)}</div>
                 </div>
 
                 <div className="adyen-card p-6 space-y-2 bg-surface border border-border shadow-sm">
                     <span className="text-[10px] font-mono text-muted uppercase font-bold">HELD IN ESCROW (PENDING)</span>
-                    <div className="text-3xl font-black text-fg">{formatMoney(pendingEscrow)}</div>
+                    <div className="text-3xl font-black text-fg">{loading ? '…' : formatMoney(pendingEscrow)}</div>
                 </div>
 
                 <div className="adyen-card p-6 space-y-2 bg-surface border border-border shadow-sm">
                     <span className="text-[10px] font-mono text-muted uppercase font-bold">RELEASED TO YOU</span>
-                    <div className="text-3xl font-black text-cyan-600">{formatMoney(paidOut)}</div>
+                    <div className="text-3xl font-black text-cyan-600">{loading ? '…' : formatMoney(paidOut)}</div>
                 </div>
             </div>
 
@@ -208,8 +211,8 @@ export default function Revenue({ user }) {
                                 </linearGradient>
                             </defs>
                             <XAxis dataKey="name" stroke="#94a3b8" fontSize={11} />
-                            <YAxis stroke="#94a3b8" fontSize={11} />
-                            <Tooltip />
+                            <YAxis stroke="#94a3b8" fontSize={11} tickFormatter={compact} width={56} />
+                            <Tooltip formatter={(v) => [formatMoney(v), 'Released']} />
                             <Area type="monotone" dataKey="earnings" stroke="#0ABF53" strokeWidth={2} fillOpacity={1} fill="url(#colorEarnings)" />
                         </AreaChart>
                     </ResponsiveContainer>
@@ -237,7 +240,7 @@ export default function Revenue({ user }) {
                                 <tr className="bg-surface-2 text-muted font-mono text-[10px] uppercase border-b border-border">
                                     <th className="p-4">Transaction ID</th>
                                     <th className="p-4">Client</th>
-                                    <th className="p-4">Amount ($)</th>
+                                    <th className="p-4">Amount ({getMoney().currency})</th>
                                     <th className="p-4">Settlement Status</th>
                                     <th className="p-4">Date</th>
                                     <th className="p-4">Invoice</th>
@@ -254,7 +257,7 @@ export default function Revenue({ user }) {
                                                 {{ held: 'Held in Escrow', released: 'Released Payout', refunded: 'Refunded' }[tx.escrow.status]}
                                             </span>
                                         </td>
-                                        <td className="p-4 text-muted">{new Date(tx.createdAt).toLocaleDateString()}</td>
+                                        <td className="p-4 text-muted">{niceDate(tx.createdAt)}</td>
                                         <td className="p-4">
                                             <button onClick={() => handleDownloadInvoice(tx)} className="btn-adyen-outline text-[10px] px-3 py-1.5 font-bold inline-flex items-center gap-1">
                                                 <Download size={12} /> Invoice
