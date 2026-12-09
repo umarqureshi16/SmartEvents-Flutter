@@ -1,5 +1,5 @@
 const mongoose = require('mongoose');
-const { recalculateTrustScore } = require('../../services/trustScoreService');
+const { recalculateTrustScore, computeTrust } = require('../../services/trustScoreService');
 const User = require('../../models/User');
 const Event = require('../../models/Event');
 const Booking = require('../../models/Booking');
@@ -26,22 +26,35 @@ describe('Trust score', () => {
         ...extra,
     });
 
-    it('returns a neutral baseline for a provider with no history', async () => {
-        const score = await recalculateTrustScore(vendor._id);
-        expect(score).toBe(70);
+    const addEvent = () => Event.create({
+        title: 'E', category: 'Corporate', price: 100, description: 'Long enough description.',
+        location: 'Lahore', capacity: 10, date: new Date(), createdBy: vendor._id,
     });
 
-    it('stays neutral below the minimum sample size, rather than implying excellence', async () => {
-        await addBooking('completed');
-        await addBooking('completed');
-        const score = await recalculateTrustScore(vendor._id);
-        expect(score).toBe(70);
+    it('gives a new vendor no score at all (shown as New), not a high one', async () => {
+        expect(await recalculateTrustScore(vendor._id)).toBeNull();
+        expect((await User.findById(vendor._id)).trustScore).toBeNull();
+        expect((await User.create({ name: 'N', email: `n${Date.now()}@t.com`, password: 'x', role: 'provider' })).trustScore).toBeNull();
+    });
+
+    it('is worked out from the real reviews as soon as there is one', async () => {
+        const event = await addEvent();
+        await Review.create({ event: event._id, user: customer._id, rating: 3, comment: 'It was fine' });
+        expect(await recalculateTrustScore(vendor._id)).toBe(61); // (10 + 35 x 0.5) / 45
+        const t = await computeTrust(vendor._id);
+        expect(t).toMatchObject({ reviews: 1, averageRating: 3, isNew: false, points: { completion: null } });
+    });
+
+    it('a poorly reviewed vendor scores below a well reviewed one', async () => {
+        const event = await addEvent();
+        await Review.create({ event: event._id, user: customer._id, rating: 1, comment: 'Did not show up on time' });
+        expect(await recalculateTrustScore(vendor._id)).toBeLessThan(50);
     });
 
     it('rewards a perfect completion record', async () => {
         for (let i = 0; i < 5; i++) await addBooking('completed');
         const score = await recalculateTrustScore(vendor._id);
-        expect(score).toBeGreaterThan(70);
+        expect(score).toBe(100);
     });
 
     it('scores a provider who cancels everything far below one who completes everything', async () => {
@@ -82,11 +95,9 @@ describe('Trust score', () => {
     });
 
     it('raises the score for strong reviews', async () => {
-        const event = await Event.create({
-            title: 'E', category: 'Corporate', price: 100, description: 'Long enough description.',
-            location: 'Lahore', capacity: 10, date: new Date(), createdBy: vendor._id,
-        });
-        for (let i = 0; i < 5; i++) await addBooking('completed');
+        const event = await addEvent();
+        for (let i = 0; i < 4; i++) await addBooking('completed');
+        await addBooking('cancelled', { cancelledBy: vendor._id });
         const withoutReviews = await recalculateTrustScore(vendor._id);
 
         await Review.create({ event: event._id, user: customer._id, rating: 5, comment: 'Excellent work' });
@@ -113,6 +124,6 @@ describe('Trust score', () => {
 
     it('does not throw for an unknown provider id', async () => {
         const score = await recalculateTrustScore(new mongoose.Types.ObjectId());
-        expect(score).toBe(70);
+        expect(score).toBeNull();
     });
 });

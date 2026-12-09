@@ -288,8 +288,8 @@ export default function VendorProfilePage({ user }) {
 
     const { stats = {}, gallery = [] } = profile;
     const cover = profile.coverImage || gallery[0];
-    const trust = profile.trustScore ?? profile.userId?.trustScore ?? 70;
-    const verified = trust >= 80;
+    const trust = 'trustScore' in profile ? profile.trustScore : (profile.userId?.trustScore ?? null);
+    const verified = trust != null && trust >= 80;
     const tabs = [
         { key: 'overview', label: 'Overview' },
         { key: 'packages', label: 'Packages', count: services.length },
@@ -372,7 +372,7 @@ export default function VendorProfilePage({ user }) {
                     <Stat icon={Package} value={stats.packages ?? services.length} label="Packages" onClick={() => setTab('packages')} />
                     <Stat icon={Check} value={stats.completedBookings ?? 0} label="Delivered" onClick={() => setDetail('delivered')} />
                     <Stat icon={Star} value={profile.reviewsCount ? profile.rating.toFixed(1) : 'New'} label={profile.reviewsCount === 1 ? '1 review' : `${profile.reviewsCount || 0} reviews`} onClick={() => setTab('reviews')} />
-                    <Stat icon={ShieldCheck} value={`${trust}%`} label="Trust score" onClick={() => setDetail('trust')} />
+                    <Stat icon={ShieldCheck} value={trust == null ? 'New' : `${trust}%`} label="Trust score" onClick={() => setDetail('trust')} />
                 </div>
 
                 {/* Tabs */}
@@ -429,7 +429,7 @@ export default function VendorProfilePage({ user }) {
                                     <ul className="space-y-2.5 text-sm text-fg/80">
                                         <li className="flex gap-2"><Sparkles size={16} className="text-brand shrink-0 mt-0.5" aria-hidden="true" /><span>{stats.startingPrice != null ? <>Packages from <b className="text-fg">{formatCurrency(stats.startingPrice)}</b>, open to negotiation</> : 'Send an offer at your budget and negotiate'}</span></li>
                                         <li className="flex gap-2"><Star size={16} className="text-amber-500 shrink-0 mt-0.5" aria-hidden="true" /><span>{profile.reviewsCount ? <>Rated <b className="text-fg">{profile.rating.toFixed(1)}/5</b> by {profile.reviewsCount} customer{profile.reviewsCount === 1 ? '' : 's'}</> : 'New on SmartEvents, be among the first to review'}</span></li>
-                                        <li className="flex gap-2"><ShieldCheck size={16} className="text-success shrink-0 mt-0.5" aria-hidden="true" /><span>Trust score {trust}%, from completed bookings, ratings and disputes</span></li>
+                                        <li className="flex gap-2"><ShieldCheck size={16} className="text-success shrink-0 mt-0.5" aria-hidden="true" /><span>{trust == null ? 'New vendor, no trust score yet' : `Trust score ${trust}%`}, from completed bookings, ratings and disputes</span></li>
                                         <li className="flex gap-2"><CalendarDays size={16} className="text-brand shrink-0 mt-0.5" aria-hidden="true" /><span>{stats.upcomingEvents || 0} upcoming event{stats.upcomingEvents === 1 ? '' : 's'}, {stats.activeBookings || 0} confirmed booking{stats.activeBookings === 1 ? '' : 's'}</span></li>
                                     </ul>
                                     {!isOwner && (

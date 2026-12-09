@@ -119,10 +119,14 @@ describe('Details behind the profile numbers', () => {
         expect(JSON.stringify(d.body)).not.toContain('@test.com');
 
         const t = await api().get(`/api/v1/vendor/profile/${prov.id}/trust`);
-        expect(t.body.data).toMatchObject({ score: 70, baseline: true, completed: 1, reviews: 1, averageRating: 4 });
+        expect(t.body.data).toMatchObject({ score: 91, isNew: false, completed: 1, reviews: 1, averageRating: 4 });
 
         const p = await api().get(`/api/v1/vendor/profile/${prov.id}`);
-        expect(p.body.profile.trustScore).toBe(70);
+        expect(p.body.profile.trustScore).toBe(91);
+
+        // A vendor with nothing to judge yet has no score, not a high one.
+        const fresh = await makeUser('provider');
+        expect((await api().get(`/api/v1/vendor/profile/${fresh.id}/trust`)).body.data).toMatchObject({ score: null, isNew: true });
         expect((await api().get('/api/v1/vendor/profile/000000000000000000000000/trust')).status).toBe(404);
     });
 });

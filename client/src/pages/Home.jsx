@@ -410,7 +410,7 @@ function Home({ user }) {
                                     <div className="h-40 overflow-hidden relative grad-primary flex items-center justify-center">
                                         <span className="text-5xl font-black text-white/90">{vendor.businessName?.charAt(0)}</span>
                                         <span className="absolute top-3 right-3 text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-slate-900/80 text-white">
-                                            Trust: {vendor.trustScore}%
+                                            {vendor.trustScore == null ? 'New vendor' : `Trust: ${vendor.trustScore}%`}
                                         </span>
                                     </div>
                                     <div className="p-5 space-y-3">

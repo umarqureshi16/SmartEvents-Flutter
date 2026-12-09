@@ -158,7 +158,7 @@ export default function ProfileManager() {
                 <Stat icon={Package} value={stats.packages ?? 0} label="Packages" active={section === 'packages'} onClick={() => go('packages')} />
                 <Stat icon={Check} value={stats.completedBookings ?? 0} label="Delivered" active={section === 'delivered'} onClick={() => go('delivered')} />
                 <Stat icon={Star} value={profile?.reviewsCount ? profile.rating.toFixed(1) : 'New'} label={`${profile?.reviewsCount || 0} reviews`} active={section === 'reviews'} onClick={() => go('reviews')} />
-                <Stat icon={ShieldCheck} value={`${profile?.trustScore ?? 70}%`} label="Trust score" active={section === 'trust'} onClick={() => go('trust')} />
+                <Stat icon={ShieldCheck} value={profile?.trustScore == null ? 'New' : `${profile.trustScore}%`} label="Trust score" active={section === 'trust'} onClick={() => go('trust')} />
             </div>
 
             <div className="border-b border-border" role="tablist" aria-label="Profile sections">

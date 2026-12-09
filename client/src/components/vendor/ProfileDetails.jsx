@@ -83,14 +83,14 @@ export function TrustBreakdown({ vendorId, forOwner = false }) {
     return (
         <div className="space-y-5">
             <div className="flex items-center gap-4">
-                <span className="w-16 h-16 rounded-2xl bg-success/10 text-success flex items-center justify-center text-2xl font-black">{t.score}</span>
+                <span className={`w-16 h-16 rounded-2xl flex items-center justify-center font-black ${t.score == null ? 'bg-surface-2 text-muted text-base' : 'bg-success/10 text-success text-2xl'}`}>{t.score ?? 'New'}</span>
                 <p className="text-sm text-fg/80 leading-relaxed">{t.explanation}</p>
             </div>
-            {!t.baseline && t.points && (
+            {t.score != null && t.points && (
                 <div className="space-y-3">
-                    <Bar label={`Completion (${t.completionRate}% of concluded bookings)`} value={t.points.completion} max={55} tone="bg-success" />
-                    <Bar label={`Customer rating (${t.reviews ? `${t.averageRating}/5 from ${t.reviews}` : 'no reviews, counted as neutral'})`} value={t.points.rating} max={35} tone="bg-amber-500" />
-                    <Bar label="Base" value={10} max={10} />
+                    {t.points.completion != null && <Bar label={`Completion (${t.completionRate}% of concluded bookings)`} value={t.points.completion} max={t.max?.completion ?? 55} tone="bg-success" />}
+                    {t.points.rating != null && <Bar label={`Customer rating (${t.averageRating}/5 from ${t.reviews} review${t.reviews === 1 ? '' : 's'})`} value={t.points.rating} max={t.max?.rating ?? 35} tone="bg-amber-500" />}
+                    <Bar label="Base" value={t.points.base ?? 10} max={t.max?.base ?? 10} />
                     {t.points.penalties > 0 && <p className="text-xs font-bold text-danger">−{t.points.penalties} for lost disputes and no-shows</p>}
                 </div>
             )}

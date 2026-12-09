@@ -55,40 +55,11 @@ async function delivered(id) {
     });
 }
 
-/** Same formula as trustScoreService, with every part shown. */
+/** The vendor's trust score with every part shown (same as the stored score). */
 async function trust(id) {
     const uid = await resolveVendor(id);
-    const [completed, cancelled, noShows, lostDisputes] = await Promise.all([
-        Booking.countDocuments({ vendorId: uid, status: 'completed' }),
-        Booking.countDocuments({ vendorId: uid, status: 'cancelled', cancelledBy: uid }),
-        Booking.countDocuments({ vendorId: uid, status: 'no_show' }),
-        Booking.countDocuments({ vendorId: uid, disputeOutcome: 'refunded_customer' }),
-    ]);
-    const eventIds = await Event.find({ createdBy: uid }).distinct('_id');
-    const ratings = await Review.find({ event: { $in: eventIds } }).select('rating').lean();
-    const avgRating = ratings.length ? ratings.reduce((t, r) => t + r.rating, 0) / ratings.length : 0;
-    const concluded = completed + cancelled + noShows;
-    const MIN = 3;
-    const parts = {
-        completed, cancelledByVendor: cancelled, noShows, lostDisputes, concluded,
-        reviews: ratings.length, averageRating: Math.round(avgRating * 10) / 10,
-        minimumForScore: MIN,
-    };
-    if (concluded < MIN) {
-        return { score: 70, baseline: true, ...parts, explanation: `Every vendor starts at a neutral 70 until ${MIN} bookings are concluded (${concluded} so far).` };
-    }
-    const completionRate = completed / concluded;
-    const ratingScore = ratings.length ? (avgRating - 1) / 4 : 0.5;
-    const fromCompletion = Math.round(55 * completionRate);
-    const fromRating = Math.round(35 * ratingScore);
-    const penalties = lostDisputes * 8 + noShows * 5;
-    const score = Math.max(0, Math.min(100, Math.round(100 * (0.55 * completionRate + 0.35 * ratingScore + 0.1) - penalties)));
-    return {
-        score, baseline: false, ...parts,
-        completionRate: Math.round(completionRate * 100),
-        points: { completion: fromCompletion, rating: fromRating, base: 10, penalties },
-        explanation: 'Completion (up to 55) + customer rating (up to 35) + 10 base, minus 8 per dispute lost and 5 per no-show.',
-    };
+    const { analytics, ...t } = await require('./trustScoreService').computeTrust(uid);
+    return t;
 }
 
 module.exports = { followers, delivered, trust, shortName };

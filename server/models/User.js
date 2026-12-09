@@ -13,7 +13,7 @@ const userSchema = new mongoose.Schema({
   emailVerificationToken: { type: String },
   emailVerificationExpires: { type: Date },
   role: { type: String, enum: ['customer', 'provider', 'admin', 'superadmin'], default: 'customer' },
-  trustScore: { type: Number, default: 100 }, // Scaling 0-100
+  trustScore: { type: Number, default: null }, // 0-100 from real reviews and bookings; null = new vendor, not rated yet
   analytics: {
     totalBookings: { type: Number, default: 0 },
     completedEvents: { type: Number, default: 0 },

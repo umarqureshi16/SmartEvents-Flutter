@@ -226,7 +226,7 @@ export default function ProviderDashboard({ user }) {
                     <Panel title="Reputation" icon={ShieldCheck} action={<Link to="/my-profile?section=trust" className="text-xs font-bold text-brand">How it works</Link>}>
                         <div className="flex items-center gap-4">
                             <span className="w-16 h-16 rounded-2xl bg-success/10 text-success flex flex-col items-center justify-center shrink-0">
-                                <span className="text-2xl font-black leading-none">{profile?.trustScore ?? 70}</span>
+                                <span className={`font-black leading-none ${profile?.trustScore == null ? 'text-base' : 'text-2xl'}`}>{profile?.trustScore ?? 'New'}</span>
                                 <span className="text-[9px] font-bold uppercase">trust</span>
                             </span>
                             <div className="space-y-1 min-w-0">

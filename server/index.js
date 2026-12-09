@@ -23,6 +23,13 @@ async function start() {
             serverSelectionTimeoutMS: 15000,
         });
         console.log('Connected to MongoDB successfully');
+        // Bring every vendor's stored trust score in line with their real
+        // reviews and bookings (cheap; runs in the background).
+        if (env.NODE_ENV !== 'test') {
+            require('./services/trustScoreService').recalculateAllVendors()
+                .then((n) => console.log(`Trust scores refreshed for ${n} vendors`))
+                .catch((e) => console.error('Trust score refresh failed:', e.message));
+        }
     } catch (err) {
         console.error('Startup / Database connection error:', err.message);
         console.error('Please verify MONGODB_URI in your environment variables and ensure MongoDB Atlas allows IP 0.0.0.0/0 in Network Access.');

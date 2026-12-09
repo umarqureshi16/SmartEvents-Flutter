@@ -216,9 +216,13 @@ export default function VendorMarketplace({ user }) {
                                                     <CheckCircle2 size={10} aria-hidden="true" /> Verified
                                                 </Badge>
                                             )}
-                                            {v.trustScore != null && (
+                                            {v.trustScore != null ? (
                                                 <Badge tone={trustTone(v.trustScore)}>
                                                     <ShieldCheck size={10} aria-hidden="true" /> Trust {v.trustScore}
+                                                </Badge>
+                                            ) : (
+                                                <Badge tone="neutral">
+                                                    <ShieldCheck size={10} aria-hidden="true" /> New vendor
                                                 </Badge>
                                             )}
                                             <StarRating value={v.rating || 0} size={12} showValue count={v.reviewsCount || 0} />
