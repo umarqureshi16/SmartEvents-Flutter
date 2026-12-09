@@ -505,7 +505,7 @@ class _VendorStatSheet extends StatelessWidget {
               Text(title, style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(height: 10),
               if (kind == 'trust') ...[
-                Text('${_m(data)['score'] ?? 70}', style: TextStyle(fontSize: 40, fontWeight: FontWeight.w900, color: p.success)),
+                Text('${_m(data)['score'] ?? 'New'}', style: TextStyle(fontSize: _m(data)['score'] == null ? 28 : 40, fontWeight: FontWeight.w900, color: p.success)),
                 Text('${_m(data)['explanation'] ?? ''}', style: TextStyle(color: p.muted, height: 1.5)),
                 const SizedBox(height: 12),
                 _statGrid([

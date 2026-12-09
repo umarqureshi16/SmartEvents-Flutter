@@ -263,7 +263,7 @@ class _VendorMini extends StatelessWidget {
           Row(children: [
             Icon(Icons.shield_rounded, size: 13, color: p.success),
             const SizedBox(width: 3),
-            Text('${v.trustScore.round()} trust', style: TextStyle(fontSize: 11.5, color: p.success, fontWeight: FontWeight.w800)),
+            Text(v.trustScore == null ? 'New vendor' : '${v.trustLabel} trust', style: TextStyle(fontSize: 11.5, color: p.success, fontWeight: FontWeight.w800)),
           ]),
         ]),
       ),

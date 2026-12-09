@@ -160,7 +160,7 @@ class VendorCard extends StatelessWidget {
                   Text(' ${v.rating.toStringAsFixed(1)}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
                   const SizedBox(width: 12),
                   Icon(Icons.shield_rounded, size: 14, color: p.success),
-                  Text(' ${v.trustScore.round()}', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: p.success)),
+                  Text(' ${v.trustLabel}', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: p.success)),
                   const Spacer(),
                   if (v.startingPrice != null)
                     Text('from ${money(v.startingPrice)}', style: TextStyle(fontWeight: FontWeight.w900, color: Theme.of(context).colorScheme.primary)),
@@ -329,7 +329,7 @@ class _VendorDetailScreenState extends State<VendorDetailScreen> {
                   const SizedBox(height: 14),
                   Row(children: [
                     _Stat(value: v.rating.toStringAsFixed(1), label: 'Rating', icon: Icons.star_rounded, color: const Color(0xFFF59E0B), onTap: () => DefaultTabController.of(context).animateTo(3)),
-                    _Stat(value: '${v.trustScore.round()}', label: 'Trust', icon: Icons.shield_rounded, color: p.success, onTap: () => showVendorStat(context, v.userId, 'trust')),
+                    _Stat(value: v.trustLabel, label: 'Trust', icon: Icons.shield_rounded, color: p.success, onTap: () => showVendorStat(context, v.userId, 'trust')),
                     _Stat(value: '${stats['completedBookings'] ?? 0}', label: 'Delivered', icon: Icons.task_alt_rounded, color: Theme.of(context).colorScheme.primary, onTap: () => showVendorStat(context, v.userId, 'delivered')),
                     _Stat(value: '${stats['followers'] ?? 0}', label: 'Followers', icon: Icons.favorite_rounded, color: AppColors.danger, onTap: () => showVendorStat(context, v.userId, 'followers')),
                   ]),

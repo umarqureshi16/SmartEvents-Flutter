@@ -780,7 +780,7 @@ class _FeaturedVendorsState extends State<_FeaturedVendors> {
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                             decoration: BoxDecoration(color: _L.slate900.withValues(alpha: 0.8), borderRadius: BorderRadius.circular(999)),
-                            child: Text('Trust: ${v.trustScore.round()}%', style: _L.mono(size: 9.5, color: Colors.white, spacing: 0)),
+                            child: Text(v.trustScore == null ? 'New vendor' : 'Trust: ${v.trustLabel}%', style: _L.mono(size: 9.5, color: Colors.white, spacing: 0)),
                           ),
                         ),
                       ]),

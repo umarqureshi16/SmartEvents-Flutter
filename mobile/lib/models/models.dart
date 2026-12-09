@@ -20,7 +20,9 @@ class AppUser {
   String get role => raw['role'] as String? ?? 'customer';
   bool get isVendor => role == 'provider';
   bool get isAdmin => role == 'admin' || role == 'superadmin';
-  num get trustScore => _num(raw['trustScore'] ?? 100);
+  /// 0-100 from real reviews and bookings; null until there is any (shown as New).
+  num? get trustScore => raw['trustScore'] == null ? null : _num(raw['trustScore']);
+  String get trustLabel => trustScore == null ? 'New' : '${trustScore!.round()}';
   String? get avatar => Api.absolute(_map(raw['profile'])['avatar'] as String?);
   /// Country from the profile (sets the currency); null on servers without it.
   String? get country => _map(raw['locale'])['country'] as String?;
@@ -74,7 +76,12 @@ class VendorItem {
       ].map((e) => Api.absolute('$e')).whereType<String>().toSet().toList();
   num get rating => _num(raw['averageRating'] ?? raw['rating']);
   int get reviews => _num(raw['reviewsCount']).toInt();
-  num get trustScore => _num(raw['trustScore'] ?? _user['trustScore'] ?? 70);
+  /// 0-100 from real reviews and bookings; null for a new vendor (shown as New).
+  num? get trustScore {
+    final t = raw.containsKey('trustScore') ? raw['trustScore'] : _user['trustScore'];
+    return t == null ? null : _num(t);
+  }
+  String get trustLabel => trustScore == null ? 'New' : '${trustScore!.round()}';
   num? get startingPrice => raw['startingPrice'] == null ? null : _num(raw['startingPrice']);
   bool get verified => raw['verified'] == true;
   List<Package> get packages => _list(raw['packages']).map(Package.new).toList();

@@ -52,7 +52,7 @@ class ProfileScreen extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   const Icon(Icons.shield_rounded, color: Colors.white, size: 15),
-                  Text(' Trust ${u.trustScore.round()}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12)),
+                  Text(' Trust ${u.trustLabel}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12)),
                 ]),
               ]),
             ),

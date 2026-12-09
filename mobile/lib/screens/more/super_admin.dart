@@ -439,7 +439,7 @@ class _Risk extends StatelessWidget {
                     child: Text('${u['score'] ?? 0}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
                   ),
                   title: Text('${u['name']}', style: const TextStyle(fontWeight: FontWeight.w800)),
-                  subtitle: Text('${u['email']}\nRisk ${u['classification']} · trust ${u['trustScore']} · ${u['status']}'),
+                  subtitle: Text('${u['email']}\nRisk ${u['classification']} · trust ${u['trustScore'] ?? 'new'} · ${u['status']}'),
                   isThreeLine: true,
                   trailing: PopupMenuButton<String>(
                     onSelected: (a) => _act(context, u, a, reload),
@@ -471,7 +471,7 @@ class _Providers extends StatelessWidget {
                   onTap: () => context.push('/vendor/${idOf(v)}'),
                   leading: Avatar(name: '${v['name']}'),
                   title: Text('${v['name']}', style: const TextStyle(fontWeight: FontWeight.w800)),
-                  subtitle: Text('${v['email']}\n${_m(v['analytics'])['totalBookings'] ?? 0} bookings · ${_m(v['analytics'])['completedEvents'] ?? 0} delivered · trust ${v['trustScore']}'),
+                  subtitle: Text('${v['email']}\n${_m(v['analytics'])['totalBookings'] ?? 0} bookings · ${_m(v['analytics'])['completedEvents'] ?? 0} delivered · trust ${v['trustScore'] ?? 'new'}'),
                   isThreeLine: true,
                   trailing: StatusChip('${v['status'] ?? 'active'}'),
                 ),
