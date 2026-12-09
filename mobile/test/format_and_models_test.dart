@@ -78,6 +78,7 @@ void main() {
   test('password rules match the server', () {
     expect(isStrongPassword('abcdefgh'), isFalse);
     expect(isStrongPassword('Ev3nt!Plan#26'), isTrue);
+    expect(isStrongPassword('Qwerty194@@'), isTrue); // common words are allowed
     expect(isStrongPassword('Ayesha!2026x', name: 'Ayesha Khan'), isFalse);
   });
 }

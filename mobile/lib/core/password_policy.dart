@@ -5,12 +5,6 @@ class PasswordRule {
   final bool ok;
 }
 
-const _common = [
-  'password', 'passw0rd', 'qwerty', 'letmein', 'welcome', 'admin', 'iloveyou',
-  'abc123', '123456', '12345678', '11111111', 'monkey', 'dragon', 'football',
-  'smartie', 'smartevents',
-];
-
 List<PasswordRule> passwordRules(String p, {String name = '', String email = ''}) {
   final lower = p.toLowerCase();
   final personal = [email.split('@').first, ...name.split(RegExp(r'\s+'))]
@@ -23,7 +17,6 @@ List<PasswordRule> passwordRules(String p, {String name = '', String email = ''}
     PasswordRule('A number (0-9)', RegExp(r'\d').hasMatch(p)),
     PasswordRule('A symbol such as ! @ # \$ %', RegExp(r'[^A-Za-z0-9\s]').hasMatch(p)),
     PasswordRule('No spaces', p.isNotEmpty && !RegExp(r'\s').hasMatch(p)),
-    PasswordRule('Not a common password', p.isNotEmpty && !_common.any(lower.contains)),
     PasswordRule('Not your name or email', p.isNotEmpty && !personal.any(lower.contains)),
   ];
 }
