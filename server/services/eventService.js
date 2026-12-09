@@ -75,7 +75,7 @@ class EventService {
     }
 
     async getEventById(id) {
-        const event = await Event.findById(id).populate('createdBy', 'name email');
+        const event = await Event.findById(id).populate('createdBy', 'name email trustScore');
         if (!event) throw new NotFoundError('Event not found.');
         return event;
     }

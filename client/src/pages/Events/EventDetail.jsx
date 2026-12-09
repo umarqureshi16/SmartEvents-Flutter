@@ -196,7 +196,7 @@ const EventDetail = () => {
                         <div className="grid grid-cols-3 gap-6">
                             <Stat label="Capacity" value={event.capacity} icon={<Users size={16} />} />
                             <Stat label="Location" value={event.location || 'Remote'} icon={<MapPin size={16} />} />
-                            <Stat label="Verified" value="100%" icon={<ShieldCheck size={16} />} />
+                            <Stat label="Vendor trust" value={event.createdBy?.trustScore != null ? `${event.createdBy.trustScore}%` : 'New'} icon={<ShieldCheck size={16} />} />
                         </div>
 
                         {/* Listing readiness: only the event's owner (or an admin) sees it */}
