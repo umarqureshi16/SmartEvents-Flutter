@@ -449,8 +449,12 @@ class AvailabilityScreen extends StatefulWidget {
 
 class _AvailabilityScreenState extends State<AvailabilityScreen> {
   List<DateTime>? _blocked;
+  /// Days already taken by a confirmed or delivered booking, with what it is.
+  List<(DateTime, String)> _booked = const [];
   String? _error;
   bool _busy = false;
+
+  static DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
 
   static String _key(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
@@ -465,8 +469,28 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
       final res = await Api.instance.get('/vendor/calendar');
       final list = (res['data'] as List? ?? []).map((e) => e is Map ? e['date'] : e).map((e) => DateTime.tryParse('$e')).whereType<DateTime>().toList()
         ..sort();
+      final today = _day(DateTime.now());
+      final booked = <(DateTime, String)>[];
+      try {
+        final bk = await Api.instance.get('/bookings/organizer');
+        for (final raw in (bk['data'] as List? ?? const [])) {
+          if (raw is! Map) continue;
+          if (!const {'confirmed', 'completed'}.contains(raw['status'])) continue;
+          final details = raw['eventDetails'] is Map ? raw['eventDetails'] as Map : const {};
+          final start = DateTime.tryParse('${details['date']}')?.toLocal();
+          if (start == null) continue;
+          final end = DateTime.tryParse('${details['endDate'] ?? details['date']}')?.toLocal() ?? start;
+          final what = (raw['eventId'] is Map ? raw['eventId']['title'] : null) ?? (raw['serviceId'] is Map ? raw['serviceId']['title'] : null) ?? details['eventType'] ?? 'Booking';
+          for (var d = _day(start); !d.isAfter(_day(end)); d = d.add(const Duration(days: 1))) {
+            if (!d.isBefore(today)) booked.add((d, '$what'));
+          }
+        }
+        booked.sort((a, b) => a.$1.compareTo(b.$1));
+      } catch (_) {/* the blocked days still show without it */}
+      if (!mounted) return;
       setState(() {
-        _blocked = list;
+        _blocked = list.where((d) => !_day(d.toLocal()).isBefore(today)).toList();
+        _booked = booked;
         _error = null;
       });
     } catch (e) {
@@ -489,7 +513,19 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
 
   Future<void> _pick() async {
     final now = DateTime.now();
-    final d = await showDatePicker(context: context, firstDate: DateTime(now.year, now.month, now.day), lastDate: DateTime(now.year + 2), helpText: 'Mark a day as busy');
+    final taken = _booked.map((e) => e.$1).toSet();
+    var first = DateTime(now.year, now.month, now.day);
+    while (taken.contains(first)) {
+      first = first.add(const Duration(days: 1));
+    }
+    final d = await showDatePicker(
+      context: context,
+      initialDate: first,
+      firstDate: DateTime(now.year, now.month, now.day),
+      lastDate: DateTime(now.year + 2),
+      helpText: 'Mark a day as busy',
+      selectableDayPredicate: (day) => !taken.contains(_day(day)),
+    );
     if (d != null) await _toggle(d, true);
   }
 
@@ -503,9 +539,22 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
           ? ErrorState(message: _error!, onRetry: _load)
           : blocked == null
               ? const LoadingList(count: 4, height: 60)
-              : blocked.isEmpty
-                  ? const EmptyState(icon: Icons.event_available_rounded, title: 'You are open every day', message: 'Block the days you are already booked or away, so organizers do not ask for them.')
+              : blocked.isEmpty && _booked.isEmpty
+                  ? const EmptyState(icon: Icons.event_available_rounded, title: 'You are open every day', message: 'Block the days you are away, so organizers do not ask for them.')
                   : ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 90), children: [
+                      if (_booked.isNotEmpty) ...[
+                        const Padding(padding: EdgeInsets.fromLTRB(4, 0, 4, 6), child: Text('BOOKED', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1))),
+                        for (final (d, what) in _booked)
+                          Card(
+                            child: ListTile(
+                              leading: Icon(Icons.event_available_rounded, color: Theme.of(context).colorScheme.primary),
+                              title: Text(dayLabel(d), style: const TextStyle(fontWeight: FontWeight.w700)),
+                              subtitle: Text(what),
+                            ),
+                          ),
+                        const SizedBox(height: 10),
+                      ],
+                      if (blocked.isNotEmpty) const Padding(padding: EdgeInsets.fromLTRB(4, 0, 4, 6), child: Text('BLOCKED', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1))),
                       for (final d in blocked)
                         Card(
                           child: ListTile(

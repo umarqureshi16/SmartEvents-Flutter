@@ -154,11 +154,21 @@ class Booking {
   bool get isAgreed => status == 'confirmed' || status == 'accepted' || status == 'completed';
   bool get isClosed => !isOpen && !isAgreed;
 
+  /// The day the booking is for (its own date, else the listed event's).
+  DateTime? get _when => parseDate(details['date'] ?? event['date']);
+
+  /// An open offer whose date has gone by (a day of grace): the server only
+  /// lets it be declined now.
+  bool get datePassed => isOpen && _when != null && _when!.isBefore(DateTime.now().subtract(const Duration(days: 1)));
+
+  /// The event has begun, so delivery (or a no-show) can be confirmed.
+  bool get hasStarted => _when == null || !_when!.isAfter(DateTime.now().add(const Duration(days: 1)));
+
   String otherName(String myId) => myId == vendorId ? customerName : vendorName;
 
   /// True when the latest offer came from the other side (so it is my move).
   bool myTurn(String myId) {
-    if (!isOpen) return false;
+    if (!isOpen || datePassed) return false;
     final h = history;
     if (h.isEmpty) return myId == vendorId;
     return h.last.by != myId;

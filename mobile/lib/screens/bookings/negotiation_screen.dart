@@ -156,7 +156,7 @@ class _NegotiationScreenState extends State<NegotiationScreen> {
     final customer = b.customerId == me;
     final eventId = idOf(b.raw['eventId']);
     final buttons = <Widget>[
-      if (b.status == 'confirmed' && customer)
+      if (b.status == 'confirmed' && customer && b.hasStarted)
         FilledButton.icon(
           onPressed: _busy ? null : _complete,
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
@@ -404,6 +404,8 @@ class _DealPanel extends StatelessWidget {
                 ? (Icons.handshake_rounded, 'Deal agreed. Escrow holds the amount until delivery.', p.success)
         : !b.isOpen
             ? (Icons.cancel_rounded, 'This negotiation was ${b.status}.', AppColors.danger)
+            : b.datePassed
+                ? (Icons.event_busy_rounded, 'The date of this event has passed, so the offer can no longer be agreed or changed.', AppColors.danger)
             : turn
                 ? (Icons.touch_app_rounded, 'Your turn: accept, decline or counter.', brand)
                 : (Icons.hourglass_top_rounded, 'Waiting for $other. You can change your offer or chat.', p.muted);
@@ -479,7 +481,19 @@ class _DealPanel extends StatelessWidget {
             ),
           ),
         ],
-        if (b.isOpen) ...[
+        if (b.isOpen && b.datePassed) ...[
+          const SizedBox(height: 14),
+          OutlinedButton.icon(
+            onPressed: busy ? null : onDecline,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.danger,
+              side: BorderSide(color: AppColors.danger.withValues(alpha: 0.4)),
+              minimumSize: const Size.fromHeight(46),
+            ),
+            icon: const Icon(Icons.close_rounded, size: 18),
+            label: const Text('Decline and close'),
+          ),
+        ] else if (b.isOpen) ...[
           const SizedBox(height: 14),
           if (turn)
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

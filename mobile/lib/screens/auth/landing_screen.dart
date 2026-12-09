@@ -606,12 +606,15 @@ class _Stats extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const stats = [
+    // Escrow volume in the visitor's currency (US\$4.5M), e.g. "PKR 1.2B+".
+    final escrow = Money.fromBase(4500000).toDouble();
+    final (escrowValue, escrowUnit) = escrow >= 1e9 ? ((escrow / 1e8).round() / 10, 'B+') : ((escrow / 1e5).round() / 10, 'M+');
+    final stats = [
       (6200, '', '+', 'Events Formed', true),
       (99.98, '', '%', 'Uptime Reliability', false),
       (1500, '', '+', 'Verified Vendors', true),
       (98.6, '', '%', 'Check-In Verification', false),
-      (4.5, '\$', 'M+', 'Escrow Volume', true),
+      (escrowValue, '${Money.symbol} ', escrowUnit, 'Escrow Volume', true),
     ];
     return _Section(
       dark: true,

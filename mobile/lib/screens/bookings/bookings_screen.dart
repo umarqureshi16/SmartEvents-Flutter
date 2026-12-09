@@ -166,7 +166,7 @@ class _BookingCard extends StatelessWidget {
               Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                 Text(money(b.offerPrice), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
                 const SizedBox(height: 4),
-                turn ? const StatusChip('pending', label: 'your turn') : StatusChip(b.status, label: b.isOpen ? 'waiting' : null),
+                b.datePassed ? const StatusChip('cancelled', label: 'date passed') : turn ? const StatusChip('pending', label: 'your turn') : StatusChip(b.status, label: b.isOpen ? 'waiting' : null),
               ]),
             ]),
             const SizedBox(height: 12),

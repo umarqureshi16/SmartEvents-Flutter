@@ -305,7 +305,7 @@ class AuditLogTab extends StatelessWidget {
                     color: l['severity'] == 'critical' ? AppColors.danger : (l['severity'] == 'warning' ? p.warning : p.muted),
                   ),
                   title: Text('${l['action'] ?? 'ACTION'}'.replaceAll('_', ' '), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
-                  subtitle: Text('${_m(l['actor'])['name'] ?? _m(l['actor'])['email'] ?? 'System'} · ${l['targetType'] ?? ''}\n${timeAgo(parseDate(l['createdAt']))}'),
+                  subtitle: Text('${_m(l['actor'])['name'] ?? _m(l['actor'])['email'] ?? 'System'} · ${l['target'] is Map ? 'on ${_m(l['target'])['name']}' : l['targetType'] ?? ''}${_m(l['metadata'])['newRole'] != null ? ' · now ${_m(l['metadata'])['newRole']}' : ''}\n${timeAgo(parseDate(l['createdAt']))}'),
                   isThreeLine: true,
                 ),
               ),
