@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Calendar, MapPin, Users, Banknote, ArrowLeft, ShieldCheck, Clock, Send, CheckCircle2, XCircle, Star } from 'lucide-react';
+import { Calendar, MapPin, Users, Banknote, ArrowLeft, ShieldCheck, Send, CheckCircle2, XCircle, Star } from 'lucide-react';
 import axios from '../../api/axios';
 import { toast } from 'react-hot-toast';
 import ReviewCard from '../../components/reviews/ReviewCard';
@@ -180,12 +180,19 @@ const EventDetail = () => {
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-16">
                     {/* Visual Section */}
                     <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} className="space-y-8">
-                        <div className="aspect-[4/5] rounded-[40px] overflow-hidden border border-border relative glass">
+                        <div className={`${event.image ? 'aspect-[4/5]' : 'h-36 md:h-56'} rounded-[40px] overflow-hidden border border-border relative glass`}>
                             {event.image ? (
                                 <img src={event.image} alt={event.title} className="w-full h-full object-cover" />
                             ) : (
-                                <div className="w-full h-full flex items-center justify-center opacity-10">
-                                    <Calendar size={120} />
+                                /* No photo yet: a short date banner instead of a tall empty box */
+                                <div className="w-full h-full flex items-end justify-between gap-6 p-6 md:p-8 bg-gradient-to-br from-brand/15 via-surface to-surface">
+                                    <div>
+                                        <div className="text-5xl md:text-6xl font-black leading-none text-brand">{new Date(event.date).getDate()}</div>
+                                        <div className="text-sm font-bold uppercase tracking-widest text-muted mt-2">
+                                            {new Date(event.date).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}
+                                        </div>
+                                    </div>
+                                    <Calendar size={48} className="text-brand/30 shrink-0" />
                                 </div>
                             )}
                             <div className="absolute top-8 left-8 bg-surface/90 backdrop-blur-xl border border-border px-6 py-2 rounded-2xl">
@@ -211,17 +218,13 @@ const EventDetail = () => {
                     {/* Data Section */}
                     <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="space-y-10">
                         <div className="space-y-4">
-                            <h1 className="text-6xl font-black tracking-tighter leading-none">{event.title}</h1>
-                            <div className="flex items-center gap-6 text-muted">
+                            <h1 className="text-4xl md:text-5xl font-black tracking-tight leading-tight">{event.title}</h1>
+                            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-muted">
                                 <div className="flex items-center gap-2 text-sm font-bold">
                                     <Calendar className="text-indigo-500" size={16} />
                                     {dayCount(event.date, event.endDate) > 1
                                         ? formatDateRange(event.date, event.endDate)
-                                        : new Date(event.date).toLocaleDateString(undefined, { dateStyle: 'full' })}
-                                </div>
-                                <div className="flex items-center gap-2 text-sm font-bold">
-                                    <Clock className="text-indigo-500" size={16} />
-                                    10:00 AM UTC
+                                        : new Date(event.date).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
                                 </div>
                             </div>
                         </div>
@@ -241,7 +244,7 @@ const EventDetail = () => {
                                 </button>
                             </div>
                             <div>
-                                <h4 className="text-[10px] font-black uppercase text-muted tracking-widest mb-2">Transmission Content</h4>
+                                <h4 className="text-[10px] font-black uppercase text-muted tracking-widest mb-2">About this event</h4>
                                 <p className="text-muted leading-relaxed text-sm">{event.description}</p>
                             </div>
                         </div>

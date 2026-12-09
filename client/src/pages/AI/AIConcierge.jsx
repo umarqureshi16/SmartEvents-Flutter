@@ -138,13 +138,13 @@ export default function AIConcierge() {
                                 </form>
                             </div>
 
-                            <div className="adyen-card p-6 bg-surface border border-border rounded-3xl min-h-[300px] flex flex-col justify-between">
+                            <div className={`adyen-card p-6 bg-surface border border-border rounded-3xl flex flex-col justify-between ${Array.isArray(timelineResult) && timelineResult.length ? 'min-h-[300px]' : ''}`}>
                                 {/* Guard the shape: the API used to hand back a plain
                                     object, and calling .map on it threw, which took the
                                     whole page down through the error boundary. */}
                                 {!Array.isArray(timelineResult) || timelineResult.length === 0 ? (
-                                    <div className="text-center text-muted my-auto">
-                                        <Calendar size={40} className="mx-auto opacity-30 mb-2" />
+                                    <div className="text-center text-muted my-auto py-4">
+                                        <Calendar size={28} className="mx-auto opacity-30 mb-2" />
                                         <p className="text-xs font-semibold">
                                             {timelineResult ? 'No milestones came back — try again.' : 'No timeline generated yet.'}
                                         </p>

@@ -48,7 +48,9 @@ export default function ProviderReviews() {
                 <div className="adyen-card p-6 bg-surface border border-border rounded-3xl flex justify-between items-center shadow-sm">
                     <div>
                         <span className="text-[10px] font-mono text-muted uppercase font-bold block">AVERAGE RATING</span>
-                        <span className="text-3xl font-black text-fg">{getAverageRating()} ★</span>
+                        {reviews.length
+                            ? <span className="text-3xl font-black text-fg">{getAverageRating()} ★</span>
+                            : <span className="text-xl font-black text-muted">No ratings yet</span>}
                     </div>
                     <div className="flex items-center gap-0.5 text-amber-500">
                         {[...Array(5)].map((_, i) => (

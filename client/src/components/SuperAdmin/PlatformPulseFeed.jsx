@@ -7,7 +7,7 @@ import { Terminal, Shield, Zap, UserPlus, Gavel, Radio } from 'lucide-react';
  * arriving in real time while the console is open.
  */
 const PlatformPulseFeed = ({ events = [], connected = false }) => (
-    <div className="glass p-6 rounded-3xl border-border flex flex-col h-full overflow-hidden min-h-[400px]">
+    <div className={`glass p-6 rounded-3xl border-border flex flex-col overflow-hidden ${events.length ? 'h-full min-h-[400px]' : ''}`}>
         <div className="flex items-center justify-between mb-6">
             <h3 className="text-sm font-bold text-fg uppercase tracking-widest flex items-center gap-2">
                 <Terminal className="text-brand" size={18} /> Event Stream
@@ -24,8 +24,8 @@ const PlatformPulseFeed = ({ events = [], connected = false }) => (
 
         <div className="flex-1 overflow-y-auto space-y-3 pr-2">
             {events.length === 0 ? (
-                <div className="h-full flex flex-col items-center justify-center text-center text-muted gap-3">
-                    <Terminal size={36} className="opacity-30" />
+                <div className="flex flex-col items-center justify-center text-center text-muted gap-2 py-6">
+                    <Terminal size={28} className="opacity-30" />
                     <p className="text-xs">Platform activity will stream in here.</p>
                 </div>
             ) : (
