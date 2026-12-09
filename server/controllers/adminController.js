@@ -5,6 +5,7 @@ const Booking = require('../models/Booking');
 const AuditLog = require('../models/AuditLog');
 const { asyncHandler } = require('../middleware/errors');
 const { BadRequestError, NotFoundError, ForbiddenError } = require('../utils/AppError');
+const { escapeRegex } = require('../utils/regex');
 
 /**
  * Records a governance action. Previously only superadmin actions were
@@ -35,8 +36,8 @@ exports.getUsers = asyncHandler(async (req, res) => {
     if (status) query.status = status;
     if (search) {
         query.$or = [
-            { name: { $regex: search, $options: 'i' } },
-            { email: { $regex: search, $options: 'i' } }
+            { name: { $regex: escapeRegex(search), $options: 'i' } },
+            { email: { $regex: escapeRegex(search), $options: 'i' } }
         ];
     }
 

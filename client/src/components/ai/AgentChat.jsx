@@ -2,6 +2,11 @@ import React, { useEffect, useRef, useState } from 'react';
 import { toast } from 'react-hot-toast';
 import { Send, Bot, User, Check, X, Loader2, Copy, ShieldCheck } from 'lucide-react';
 import axios from '../../api/axios';
+import { formatMoney } from '../../utils/money';
+
+// Example amounts are written in the person's own currency (the assistant reads
+// typed amounts that way), and example dates always lie ahead.
+const inDays = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
 
 // What Smartie can do for each role. The server enforces the same limits.
 export const ROLE_GUIDE = {
@@ -15,11 +20,11 @@ export const ROLE_GUIDE = {
     },
     provider: {
         greeting: 'Hello! I can answer offers (accept, counter or reject), publish and edit your events with photos, add service packages, create designs with AI and publish them on your profile, block dates, check guests in and summarise your revenue. Tell me what you need.',
-        examples: ['Create a maroon and gold nikah stage design for 400', 'Publish a rooftop nikah event on 2026-12-20 for 100', 'Show my bookings', 'Summarise my revenue'],
+        examples: () => [`Create a maroon and gold nikah stage design for ${formatMoney(400)}`, `Publish a rooftop nikah event on ${inDays(45)} for 100 guests`, 'Show my bookings', 'Summarise my revenue'],
     },
     customer: {
         greeting: 'Hello! I can plan your event step by step (venue, catering, decor, invitations, final review), find and book vendor packages, make and negotiate offers, tick off tasks, get entry passes and leave reviews. Tell me what you need.',
-        examples: ['I have 1500 for my nikah in Lahore', 'Plan my wedding on 2026-12-20 in Lahore', 'Show decor designs under 800', 'What is left in my plan?'],
+        examples: () => [`I have ${formatMoney(1500)} for my nikah in Lahore`, `Plan my wedding on ${inDays(60)} in Lahore`, `Show decor designs under ${formatMoney(800)}`, 'What is left in my plan?'],
     },
 };
 
@@ -160,7 +165,7 @@ export default function AgentChat({ role, compact = false }) {
 
                 {history.length === 1 && !loading && (
                     <div className="flex flex-wrap gap-2 ml-9">
-                        {guide.examples.map((ex) => (
+                        {(typeof guide.examples === 'function' ? guide.examples() : guide.examples).map((ex) => (
                             <button key={ex} type="button" onClick={() => send(ex)}
                                 className="px-3 py-1.5 rounded-full border border-border bg-surface-2 text-[11px] font-semibold text-muted hover:text-fg hover:border-brand text-left">
                                 {ex}

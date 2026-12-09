@@ -5,9 +5,9 @@ import { useState } from 'react';
 const inspirationData = [
     { id: 1, type: 'Wedding', name: 'Royal Gold Wedding', desc: 'Luxurious gold and white floral setup', height: 300, img: 'https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=600&q=80' },
     { id: 2, type: 'Birthday', name: 'Neon Cyberpunk', desc: 'Glowing neon lights for epic night parties', height: 450, img: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=600&q=80' },
-    { id: 3, type: 'Wedding', name: 'Boho Beach Setup', desc: 'Minimalist outdoor beach wedding', height: 400, img: 'https://images.unsplash.com/photo-1544079631-419bcf8e030a?auto=format&fit=crop&w=600&q=80' },
+    { id: 3, type: 'Wedding', name: 'Boho Beach Setup', desc: 'Minimalist outdoor beach wedding', height: 400, img: 'https://images.unsplash.com/photo-1530023367847-a683933f4172?auto=format&fit=crop&w=600&q=80' },
     { id: 4, type: 'Corporate', name: 'Tech Conference', desc: 'Modern stage setup for keynotes', height: 350, img: 'https://images.unsplash.com/photo-1505373877841-8d25f7d46678?auto=format&fit=crop&w=600&q=80' },
-    { id: 5, type: 'Birthday', name: 'Princess Pink Theme', desc: 'Perfect pastel pink setup for kids', height: 300, img: 'https://images.unsplash.com/photo-1530103862676-de8892b12a15?auto=format&fit=crop&w=600&q=80' },
+    { id: 5, type: 'Birthday', name: 'Confetti Celebration', desc: 'Bright confetti and colour for kids parties', height: 300, img: 'https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=600&q=80' },
     { id: 6, type: 'Wedding', name: 'Rustic Barn', desc: 'Wooden aesthetics with fairy lights', height: 450, img: 'https://images.unsplash.com/photo-1469334031218-e382a71b716b?auto=format&fit=crop&w=600&q=80' },
     { id: 7, type: 'Corporate', name: 'Gala Dinner', desc: 'Elegant round table seating', height: 350, img: 'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=600&q=80' },
     { id: 8, type: 'Birthday', name: 'Superhero Bash', desc: 'Action-packed theme with comic props', height: 300, img: 'https://images.unsplash.com/photo-1606335543042-57c525922933?auto=format&fit=crop&w=600&q=80' },

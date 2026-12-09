@@ -204,6 +204,7 @@ export default function ExploreEvents({ user }) {
                             defaultValue={location}
                             placeholder="e.g. Lahore"
                             onBlur={(e) => setParam({ location: e.target.value })}
+                            onKeyDown={(e) => { if (e.key === 'Enter') setParam({ location: e.currentTarget.value }); }}
                         />
                         <Input
                             label="Min price"
@@ -211,6 +212,7 @@ export default function ExploreEvents({ user }) {
                             min="0"
                             defaultValue={minPrice}
                             onBlur={(e) => setParam({ minPrice: e.target.value })}
+                            onKeyDown={(e) => { if (e.key === 'Enter') setParam({ minPrice: e.currentTarget.value }); }}
                         />
                         <Input
                             label="Max price"
@@ -218,6 +220,7 @@ export default function ExploreEvents({ user }) {
                             min="0"
                             defaultValue={maxPrice}
                             onBlur={(e) => setParam({ maxPrice: e.target.value })}
+                            onKeyDown={(e) => { if (e.key === 'Enter') setParam({ maxPrice: e.currentTarget.value }); }}
                         />
                         <div className="space-y-1.5">
                             <label htmlFor="sort" className="block text-xs font-bold text-fg">Sort by</label>

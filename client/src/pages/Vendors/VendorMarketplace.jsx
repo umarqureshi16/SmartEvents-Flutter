@@ -134,7 +134,10 @@ export default function VendorMarketplace({ user }) {
                         <input
                             id="vendor-location"
                             defaultValue={location}
-                            onBlur={(e) => setParam({ location: e.target.value })}
+                            onBlur={(e) => setParam({ location: e.target.value.trim() })}
+                            // Enter applies the city straight away, not only when leaving the box.
+                            onKeyDown={(e) => { if (e.key === 'Enter') setParam({ location: e.currentTarget.value.trim() }); }}
+                            enterKeyHint="search"
                             placeholder="City"
                             className="w-full bg-surface-2 border border-border rounded-full pl-10 pr-4 py-2.5 text-sm text-fg placeholder:text-muted outline-none focus:border-brand"
                         />

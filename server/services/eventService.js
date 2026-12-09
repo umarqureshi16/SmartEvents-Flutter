@@ -1,11 +1,13 @@
 const Event = require('../models/Event');
 const { generateUserEmbeddings } = require('./aiService');
 const { NotFoundError, ForbiddenError, ConflictError } = require('../utils/AppError');
+const { escapeRegex } = require('../utils/regex');
 
 class EventService {
     async getAllEvents(filters) {
-        const { page = 1, limit = 12, category, status, date, minPrice, maxPrice, location, search, sortBy } = filters;
+        const { page = 1, limit = 12, category, status, date, minPrice, maxPrice, location, search, sortBy, includePast } = filters;
         const query = {};
+        const and = [];
 
         if (category) query.category = category;
         if (status) query.status = status;
@@ -15,9 +17,13 @@ class EventService {
             const end = new Date(date);
             end.setHours(23, 59, 59, 999);
             query.date = { $gte: start, $lte: end };
+        } else if (String(includePast) !== 'true') {
+            // Events whose date has passed can no longer be booked, so the
+            // marketplace leaves them out (a day of grace covers time zones).
+            and.push({ $or: [{ date: { $gte: new Date(Date.now() - 24 * 3600 * 1000) } }, { date: null }] });
         }
 
-        if (location) query.location = { $regex: location, $options: 'i' };
+        if (location) query.location = { $regex: escapeRegex(location), $options: 'i' };
 
         if (minPrice || maxPrice) {
             query.price = {};
@@ -26,11 +32,15 @@ class EventService {
         }
 
         if (search) {
-            query.$or = [
-                { title: { $regex: search, $options: 'i' } },
-                { description: { $regex: search, $options: 'i' } }
-            ];
+            // The search box promises title, description or venue.
+            const term = escapeRegex(search);
+            and.push({ $or: [
+                { title: { $regex: term, $options: 'i' } },
+                { description: { $regex: term, $options: 'i' } },
+                { location: { $regex: term, $options: 'i' } },
+            ] });
         }
+        if (and.length) query.$and = and;
 
         // Events of blocked or suspended vendors stay in the database (their
         // bookings and reviews remain) but are not offered to the public.

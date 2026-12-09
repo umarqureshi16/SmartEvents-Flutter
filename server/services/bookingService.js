@@ -26,6 +26,9 @@ class BookingService {
             if (!event) throw new NotFoundError('Event not found.');
             if (event.hidden) throw new ForbiddenError('This listing is not available for booking.');
             vendorId = event.createdBy;
+            if (!eventDetails && !plan && event.date && new Date(event.date) < new Date(Date.now() - 24 * 3600 * 1000)) {
+                throw new BadRequestError('This event has already taken place, so it can no longer be booked.');
+            }
             if (!eventDetails) {
                 eventDetails = {
                     eventType: event.category || 'Event',

@@ -1,6 +1,7 @@
 const VendorProfile = require('../models/VendorProfile');
 const Service = require('../models/Service');
 const Booking = require('../models/Booking');
+const { escapeRegex } = require('../utils/regex');
 
 exports.getProfile = async (req, res) => {
     try {
@@ -40,7 +41,7 @@ exports.matchServices = async (req, res) => {
     try {
         const { eventType, maxBudget, location } = req.query;
         let filter = {};
-        if (eventType) filter.eventType = new RegExp(eventType, 'i');
+        if (eventType) filter.eventType = new RegExp(escapeRegex(eventType), 'i');
         if (maxBudget) filter.price = { $lte: Number(maxBudget) };
 
         let services = await Service.find(filter).populate('vendorId');
@@ -166,12 +167,12 @@ exports.listPublicVendors = async (req, res) => {
 
         const query = {};
         if (category && category !== 'All') query.category = category;
-        if (location) query.location = { $regex: location, $options: 'i' };
+        if (location) query.location = { $regex: escapeRegex(location), $options: 'i' };
         if (search) {
             query.$or = [
-                { businessName: { $regex: search, $options: 'i' } },
-                { description: { $regex: search, $options: 'i' } },
-                { location: { $regex: search, $options: 'i' } },
+                { businessName: { $regex: escapeRegex(search), $options: 'i' } },
+                { description: { $regex: escapeRegex(search), $options: 'i' } },
+                { location: { $regex: escapeRegex(search), $options: 'i' } },
             ];
         }
 

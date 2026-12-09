@@ -17,6 +17,8 @@ const EventDetail = () => {
     const navigate = useNavigate();
     const { user } = useSelector(state => state.auth);
     const [event, setEvent] = useState(null);
+    // When the page opened, so 'has this event passed?' is stable between renders.
+    const [loadedAt] = useState(() => Date.now());
     const [loading, setLoading] = useState(true);
     const [offerPrice, setOfferPrice] = useState('');
     const [message, setMessage] = useState('');
@@ -142,6 +144,8 @@ const EventDetail = () => {
     );
 
     if (!event) return null;
+    // A day of grace covers time zones; the server makes the same check.
+    const isPast = Boolean(event.date) && new Date(event.date).getTime() < loadedAt - 24 * 3600 * 1000;
 
     const handleBuyTicket = async () => {
         if (!user) {
@@ -244,6 +248,11 @@ const EventDetail = () => {
 
                         {/* Actions */}
                         <div className="pt-6 space-y-3">
+                            {isPast && (
+                                <p role="note" className="text-xs font-semibold text-amber-600 bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2">
+                                    This event's date has passed. You can still make an offer for one of your own events with a later date.
+                                </p>
+                            )}
                             <button
                                 onClick={() => setIsModalOpen(true)}
                                 className="w-full grad-primary py-5 rounded-2xl flex items-center justify-center gap-3 font-black uppercase tracking-widest text-sm shadow-glow hover:scale-[1.01] active:scale-95 transition-all text-white"
@@ -345,7 +354,7 @@ const EventDetail = () => {
                             </button>
 
                             <h3 className="text-2xl font-black mb-2 text-fg">Make an Offer</h3>
-                            <p className="text-muted text-sm mb-6">Propose your price and terms for this awesome event.</p>
+                            <p className="text-muted text-sm mb-6">Propose your price. The vendor can accept it or send a counter-offer.</p>
 
                             <div className="flex justify-between items-center bg-fg/5 p-4 rounded-2xl mb-6 border border-border">
                                 <div>
@@ -384,7 +393,7 @@ const EventDetail = () => {
                                 )}
 
                                 <div className="space-y-2">
-                                    <label className="text-[10px] font-black uppercase text-muted tracking-widest ml-1">Message to organizer (optional)</label>
+                                    <label className="text-[10px] font-black uppercase text-muted tracking-widest ml-1">Message to the vendor (optional)</label>
                                     <textarea
                                         rows="3"
                                         value={message}
@@ -394,9 +403,12 @@ const EventDetail = () => {
                                     />
                                 </div>
 
+                                {isPast && !planId && (
+                                    <p role="alert" className="text-xs font-semibold text-amber-600">This event's date has passed. Choose one of your own events above to make an offer.</p>
+                                )}
                                 <button
                                     type="submit"
-                                    disabled={isSubmitting || !offerPrice || offerPrice <= 0}
+                                    disabled={isSubmitting || !offerPrice || offerPrice <= 0 || (isPast && !planId)}
                                     className="w-full bg-indigo-600 hover:bg-indigo-700 py-4 rounded-2xl flex items-center justify-center gap-3 font-black uppercase tracking-widest text-sm text-white shadow-xl shadow-indigo-500/20 active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed mt-4"
                                 >
                                     {isSubmitting ? <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" /> : <>Submit Offer <CheckCircle2 size={18} /></>}
