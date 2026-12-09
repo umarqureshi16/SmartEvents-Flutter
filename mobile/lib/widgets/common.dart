@@ -87,21 +87,21 @@ class EmptyState extends StatelessWidget {
     final p = AppPalette.of(context);
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(32),
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Container(
-            width: 76,
-            height: 76,
+            width: 64,
+            height: 64,
             decoration: BoxDecoration(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1), shape: BoxShape.circle),
-            child: Icon(icon, size: 34, color: Theme.of(context).colorScheme.primary),
+            child: Icon(icon, size: 30, color: Theme.of(context).colorScheme.primary),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 14),
           Text(title, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium),
           if (message != null) ...[
             const SizedBox(height: 6),
             Text(message!, textAlign: TextAlign.center, style: TextStyle(color: p.muted)),
           ],
-          if (action != null) ...[const SizedBox(height: 18), action!],
+          if (action != null) ...[const SizedBox(height: 14), action!],
         ]),
       ),
     );

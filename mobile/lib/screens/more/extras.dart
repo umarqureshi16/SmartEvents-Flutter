@@ -434,7 +434,7 @@ class _ListingInsightsSheetState extends State<ListingInsightsSheet> {
         child: _error != null
             ? Text(_error!)
             : _ready == null
-                ? const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
+                ? const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))
                 : ListView(shrinkWrap: true, children: [
                     Text(widget.event.title, style: Theme.of(context).textTheme.titleLarge),
                     const SizedBox(height: 14),
@@ -499,7 +499,7 @@ class _VendorStatSheet extends StatelessWidget {
           future: Api.instance.get('/vendor/profile/$id/$kind'),
           builder: (context, snap) {
             if (snap.hasError) return Padding(padding: const EdgeInsets.all(24), child: Text(Api.messageOf(snap.error!)));
-            if (!snap.hasData) return const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()));
+            if (!snap.hasData) return const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()));
             final data = snap.data!['data'];
             return ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(20, 0, 20, 20), children: [
               Text(title, style: Theme.of(context).textTheme.titleLarge),

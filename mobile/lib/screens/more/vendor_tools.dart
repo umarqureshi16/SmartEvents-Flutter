@@ -61,7 +61,7 @@ class _LoaderState extends State<_Loader> {
     if (_error != null) return ErrorState(message: _error!, onRetry: _reload);
     if (_items == null) return const LoadingList(count: 4, height: 90);
     if (_items!.isEmpty && widget.empty != null) {
-      return RefreshIndicator(onRefresh: _reload, child: ListView(children: [const SizedBox(height: 60), widget.empty!]));
+      return RefreshIndicator(onRefresh: _reload, child: ListView(children: [const SizedBox(height: 24), widget.empty!]));
     }
     return RefreshIndicator(onRefresh: _reload, child: widget.builder(context, _items!, _reload));
   }

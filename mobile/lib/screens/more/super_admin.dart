@@ -256,7 +256,7 @@ class _AdminBookingsTabState extends State<AdminBookingsTab> {
               final d = _m(data);
               final items = _l(d['items']);
               final pages = (d['pages'] as num?)?.toInt() ?? 1;
-              if (items.isEmpty) return ListView(children: const [SizedBox(height: 60), EmptyState(icon: Icons.receipt_long_outlined, title: 'No bookings here')]);
+              if (items.isEmpty) return ListView(children: const [SizedBox(height: 24), EmptyState(icon: Icons.receipt_long_outlined, title: 'No bookings here')]);
               return ListView(padding: const EdgeInsets.fromLTRB(12, 4, 12, 24), children: [
                 for (final b in items)
                   Card(
@@ -295,7 +295,7 @@ class AuditLogTab extends StatelessWidget {
         builder: (context, data, _) {
           final logs = _l(data);
           final p = AppPalette.of(context);
-          if (logs.isEmpty) return ListView(children: const [SizedBox(height: 60), EmptyState(icon: Icons.history_rounded, title: 'No activity recorded yet')]);
+          if (logs.isEmpty) return ListView(children: const [SizedBox(height: 24), EmptyState(icon: Icons.history_rounded, title: 'No activity recorded yet')]);
           return ListView(padding: const EdgeInsets.all(12), children: [
             for (final l in logs)
               Card(
@@ -429,7 +429,7 @@ class _Risk extends StatelessWidget {
         builder: (context, data, reload) {
           final rows = _l(data);
           final p = AppPalette.of(context);
-          if (rows.isEmpty) return ListView(children: const [SizedBox(height: 60), EmptyState(icon: Icons.shield_rounded, title: 'No vendors to assess yet')]);
+          if (rows.isEmpty) return ListView(children: const [SizedBox(height: 24), EmptyState(icon: Icons.shield_rounded, title: 'No vendors to assess yet')]);
           return ListView(padding: const EdgeInsets.all(12), children: [
             for (final u in rows)
               Card(
@@ -463,7 +463,7 @@ class _Providers extends StatelessWidget {
         path: '/super-admin/providers',
         builder: (context, data, _) {
           final rows = _l(data);
-          if (rows.isEmpty) return ListView(children: const [SizedBox(height: 60), EmptyState(icon: Icons.storefront_outlined, title: 'No vendors yet')]);
+          if (rows.isEmpty) return ListView(children: const [SizedBox(height: 24), EmptyState(icon: Icons.storefront_outlined, title: 'No vendors yet')]);
           return ListView(padding: const EdgeInsets.all(12), children: [
             for (final v in rows)
               Card(
@@ -506,7 +506,7 @@ class _SaDisputes extends StatelessWidget {
         path: '/super-admin/disputes',
         builder: (context, data, reload) {
           final rows = _l(data).map(Booking.new).toList();
-          if (rows.isEmpty) return ListView(children: const [SizedBox(height: 60), EmptyState(icon: Icons.gavel_rounded, title: 'No open disputes')]);
+          if (rows.isEmpty) return ListView(children: const [SizedBox(height: 24), EmptyState(icon: Icons.gavel_rounded, title: 'No open disputes')]);
           return ListView(padding: const EdgeInsets.all(12), children: [
             for (final b in rows)
               Card(
