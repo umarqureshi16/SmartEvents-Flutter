@@ -395,7 +395,7 @@ export default function LiveRequests() {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
             <header>
                 <p className="text-xs font-bold uppercase tracking-wider text-brand">Live requests</p>
-                <h1 className="text-2xl sm:text-3xl font-black text-fg">{vendor ? 'Organizers near you need a vendor' : 'Get offers from vendors nearby'}</h1>
+                <h1 className="text-3xl md:text-4xl font-black tracking-tight text-fg">{vendor ? 'Organizers near you need a vendor' : 'Get offers from vendors nearby'}</h1>
                 <p className="text-sm text-muted mt-1 max-w-2xl">
                     {vendor
                         ? 'Answer with their price or your own. If they pick you, it becomes a confirmed booking.'

@@ -7,7 +7,7 @@ const initials = (name = '') => name.split(/\s+/).filter(Boolean).slice(0, 2).ma
 export default function ProfileHeader({ user, roleLabel = 'Organizer', actions }) {
     return (
         <>
-            <div className="relative h-44 md:h-56 max-w-6xl mx-auto md:mt-4 md:rounded-3xl overflow-hidden bg-gradient-to-br from-brand/40 via-brand/10 to-success/30">
+            <div className={`relative ${user.coverImage ? 'h-44 md:h-56' : 'h-28 md:h-36'} max-w-6xl mx-auto md:mt-4 md:rounded-3xl overflow-hidden bg-gradient-to-br from-brand/40 via-brand/10 to-success/30`}>
                 {user.coverImage && <img src={user.coverImage} alt="" className="absolute inset-0 w-full h-full object-cover" />}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
             </div>

@@ -327,8 +327,8 @@ const EventDetail = () => {
                                     <ReviewCard key={review._id} review={review} />
                                 ))
                             ) : (
-                                <div className="p-8 glass rounded-2xl border-border flex flex-col items-center justify-center text-center gap-4">
-                                    <Star size={40} className="text-muted" />
+                                <div className="p-6 glass rounded-2xl border-border flex flex-col items-center justify-center text-center gap-2">
+                                    <Star size={28} className="text-muted" />
                                     <p className="text-sm font-bold text-muted uppercase tracking-widest">No reviews yet.</p>
                                 </div>
                             )}
