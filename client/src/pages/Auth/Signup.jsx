@@ -3,12 +3,11 @@ import PasswordField from '../../components/ui/PasswordField';
 import PasswordChecklist from '../../components/ui/PasswordChecklist';
 import { isStrongPassword } from '../../utils/passwordPolicy';
 import { useNavigate, Link } from 'react-router-dom';
-import { GoogleLogin } from '@react-oauth/google';
 import axios from '../../api/axios';
 import { toast } from 'react-hot-toast';
 import { UserCheck, Store, ArrowRight, ShieldCheck, CheckCircle2, Mail, RefreshCw, Loader2 } from 'lucide-react';
 import EventManagerLogo from '../../components/EventManagerLogo';
-import GoogleAccountChooser, { googleButtonWidth } from '../../components/auth/GoogleAccountChooser';
+import GoogleAccountChooser from '../../components/auth/GoogleAccountChooser';
 
 function Signup({ onLoginSuccess }) {
     const navigate = useNavigate();
@@ -38,9 +37,7 @@ function Signup({ onLoginSuccess }) {
         navigate('/dashboard', { replace: true });
     };
 
-    const handleGoogleSuccess = (credentialResponse) => googleSignUp({ credential: credentialResponse.credential });
-
-    // Google: the ID token from the button, or an access token from the account chooser.
+    // Google: an access token from Google's account chooser.
     const googleSignUp = async (proof) => {
         setLoading(true);
         try {
@@ -62,10 +59,6 @@ function Signup({ onLoginSuccess }) {
         } finally {
             setLoading(false);
         }
-    };
-
-    const handleGoogleError = () => {
-        toast.error('Google Sign-up was cancelled or encountered an error.');
     };
 
     const handleSubmit = async (e) => {
@@ -209,18 +202,7 @@ function Signup({ onLoginSuccess }) {
                     {/* FAST GOOGLE SIGN UP */}
                     {(<div className="space-y-3">
                         <label className="text-xs font-semibold text-fg block text-center">Fast Registration</label>
-                        <div className="flex justify-center w-full">
-                            <GoogleLogin
-                                onSuccess={handleGoogleSuccess}
-                                onError={handleGoogleError}
-                                theme="filled_black"
-                                shape="pill"
-                                size="large"
-                                width={googleButtonWidth()}
-                                text="signup_with"
-                            />
-                        </div>
-                        <GoogleAccountChooser disabled={loading} onToken={(accessToken) => googleSignUp({ accessToken })} />
+                        <GoogleAccountChooser label="Sign up with Google" disabled={loading} onToken={(accessToken) => googleSignUp({ accessToken })} />
                     </div>)}
 
                     {(<div className="relative flex py-2 items-center">

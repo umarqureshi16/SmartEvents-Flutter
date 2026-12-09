@@ -57,9 +57,12 @@ describe('Request validation', () => {
             ['no number', 'Strong!Keys'],
             ['no symbol', 'Str0ngKey99'],
             ['a space', 'Str0ng! Key9'],
-            ['a common password', 'Password1!'],
         ])('rejects a password with %s', (_, password) => {
             expect(run(signupSchema, { name: 'Ok', email: 'a@b.com', password }).passed).toBe(false);
+        });
+
+        it('accepts a strong password even if it contains a common word', () => {
+            expect(run(signupSchema, { name: 'Ok', email: 'a@b.com', password: 'Qwerty194@@' }).passed).toBe(true);
         });
 
         it('rejects a password built from the name or email', () => {

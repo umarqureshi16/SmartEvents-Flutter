@@ -1,12 +1,11 @@
 import React, { useState } from 'react';
 import PasswordField from '../../components/ui/PasswordField';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
-import { GoogleLogin } from '@react-oauth/google';
 import axios from '../../api/axios';
 import { toast } from 'react-hot-toast';
 import { ArrowRight, Lock, Mail, ShieldCheck, UserCheck, Building2, QrCode, AlertCircle, RefreshCw, Loader2 } from 'lucide-react';
 import EventManagerLogo from '../../components/EventManagerLogo';
-import GoogleAccountChooser, { googleButtonWidth } from '../../components/auth/GoogleAccountChooser';
+import GoogleAccountChooser from '../../components/auth/GoogleAccountChooser';
 
 function Login({ onLoginSuccess }) {
     const navigate = useNavigate();
@@ -106,7 +105,7 @@ function Login({ onLoginSuccess }) {
         }
     };
 
-    // Google: the ID token from the button, or an access token from the account chooser.
+    // Google: an access token from Google's account chooser.
     const googleSignIn = async (proof) => {
         setLoading(true);
         try {
@@ -129,12 +128,6 @@ function Login({ onLoginSuccess }) {
         } finally {
             setLoading(false);
         }
-    };
-
-    const handleGoogleSuccess = (credentialResponse) => googleSignIn({ credential: credentialResponse.credential });
-
-    const handleGoogleError = () => {
-        toast.error('Google Sign-in was cancelled or encountered an error.');
     };
 
     const handleResendVerification = async () => {
@@ -308,18 +301,7 @@ function Login({ onLoginSuccess }) {
                         <p className="text-[11px] text-muted text-center max-w-[360px] mx-auto">
                             A new Google account is set up as the role you pick. Each account has one role: to be both, use a different Google account for each.
                         </p>
-                        <div className="flex justify-center w-full">
-                            <GoogleLogin
-                                onSuccess={handleGoogleSuccess}
-                                onError={handleGoogleError}
-                                theme="filled_black"
-                                shape="pill"
-                                size="large"
-                                width={googleButtonWidth()}
-                                text="signin_with"
-                            />
-                        </div>
-                        <GoogleAccountChooser disabled={loading} onToken={(accessToken) => googleSignIn({ accessToken })} />
+                        <GoogleAccountChooser label="Continue with Google" disabled={loading} onToken={(accessToken) => googleSignIn({ accessToken })} />
                     </div>
 
                     <div className="relative flex py-2 items-center">

@@ -62,7 +62,10 @@ export default function UserManagement() {
             toast.success(ok);
             await load();
         } catch (err) {
-            toast.error(err.response?.data?.message || 'That change did not go through.');
+            const r = err.response;
+            // Say why: the server's reason, or what stopped the request on the way.
+            toast.error(r?.data?.message
+                || (r ? `That change did not go through (error ${r.status}). Reload the page and try again.` : 'Cannot reach the server. Check your connection and try again.'));
         } finally {
             setBusy(null);
         }

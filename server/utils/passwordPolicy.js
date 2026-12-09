@@ -7,12 +7,6 @@
 const MIN_LENGTH = 8;
 const MAX_LENGTH = 128;
 
-// Passwords that appear at the top of every breach list, plus the app's name.
-const COMMON = [
-    'password', 'passw0rd', 'qwerty', 'letmein', 'welcome', 'admin', 'iloveyou',
-    'abc123', '123456', '12345678', '11111111', 'monkey', 'dragon', 'football',
-    'smartie', 'smartevents'
-];
 
 const RULES = [
     { id: 'length', label: `${MIN_LENGTH} to ${MAX_LENGTH} characters`, test: (p) => p.length >= MIN_LENGTH && p.length <= MAX_LENGTH },
@@ -21,7 +15,6 @@ const RULES = [
     { id: 'number', label: 'A number (0-9)', test: (p) => /\d/.test(p) },
     { id: 'symbol', label: 'A symbol such as ! @ # $ %', test: (p) => /[^A-Za-z0-9\s]/.test(p) },
     { id: 'spaces', label: 'No spaces', test: (p) => !/\s/.test(p) },
-    { id: 'common', label: 'Not a common password', test: (p) => !COMMON.some((w) => p.toLowerCase().includes(w)) },
 ];
 
 /**
