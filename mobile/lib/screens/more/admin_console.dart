@@ -5,6 +5,7 @@ import '../../core/format.dart';
 import '../../core/password_policy.dart';
 import '../../core/theme.dart';
 import '../../core/validators.dart';
+import '../../models/models.dart' show idOf;
 import '../../widgets/common.dart';
 import '../auth/auth_screens.dart' show PasswordChecklist;
 
@@ -542,6 +543,89 @@ class _CreateAccountState extends State<_CreateAccount> {
             onPressed: _busy ? null : _save,
             icon: const Icon(Icons.person_add_alt_1_rounded),
             label: Text(_busy ? 'Creating…' : 'Create account'),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+// ------------------------------------------------------------------ set password
+
+/// Super Admin only: replace someone's password. Passwords are stored
+/// scrambled (bcrypt), so the old one can never be shown, only replaced.
+Future<void> showSetPassword(BuildContext context, Map<String, dynamic> user) => showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => Padding(padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom), child: _SetPassword(user)),
+    );
+
+class _SetPassword extends StatefulWidget {
+  const _SetPassword(this.user);
+  final Map<String, dynamic> user;
+  @override
+  State<_SetPassword> createState() => _SetPasswordState();
+}
+
+class _SetPasswordState extends State<_SetPassword> {
+  final _form = GlobalKey<FormState>();
+  final _password = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  String get _name => '${widget.user['name'] ?? ''}';
+  String get _email => '${widget.user['email'] ?? ''}';
+
+  @override
+  void dispose() {
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (!_form.currentState!.validate()) return;
+    setState(() => (_busy = true, _error = null));
+    try {
+      final res = await Api.instance.put('/super-admin/users/${idOf(widget.user)}/password', {'password': _password.text});
+      if (!mounted) return;
+      showMessage(context, res['message'] as String? ?? 'Password changed.');
+      Navigator.pop(context);
+    } catch (e) {
+      if (mounted) setState(() => _error = Api.messageOf(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+      child: Form(
+        key: _form,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('Set a password for $_name', style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: 4),
+          Text('$_email\nTheir current password stops working at once. Tell them the new one; they can change it later from their profile.', style: TextStyle(color: p.muted)),
+          const SizedBox(height: 16),
+          TextFormField(
+            controller: _password,
+            obscureText: true,
+            autofocus: true,
+            decoration: const InputDecoration(labelText: 'New password'),
+            validator: (v) => V.newPassword(v, name: _name, email: _email),
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 8),
+          PasswordChecklist(rules: passwordRules(_password.text, name: _name, email: _email), muted: p.muted, ok: p.success),
+          if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
+          const SizedBox(height: 16),
+          FilledButton.icon(
+            onPressed: _busy ? null : _save,
+            icon: const Icon(Icons.key_rounded),
+            label: Text(_busy ? 'Saving…' : 'Set password'),
           ),
         ]),
       ),

@@ -138,6 +138,8 @@ class _PeopleState extends State<_People> {
     final id = idOf(u)!;
     final name = '${u['name']}';
     switch (action) {
+      case 'password':
+        await showSetPassword(context, u);
       case 'status':
         final active = '${u['status'] ?? 'active'}'.toLowerCase() == 'active';
         if (!await confirmDialog(context,
@@ -215,6 +217,8 @@ class _PeopleState extends State<_People> {
                                 onSelected: (a) => _menu(u, a),
                                 itemBuilder: (_) => [
                                   PopupMenuItem(value: 'status', child: Text(status.toLowerCase() == 'active' ? 'Restrict account' : 'Restore account')),
+                                  if (context.read<AppState>().user?.role == 'superadmin' && role != 'superadmin' && idOf(u) != context.read<AppState>().user?.id)
+                                    const PopupMenuItem(value: 'password', child: Text('Set password')),
                                   if (role == 'provider') PopupMenuItem(value: 'verify', child: Text(verified ? 'Revoke verification' : 'Verify vendor')),
                                   for (final r in const ['customer', 'provider', 'admin'])
                                     if (r != role) PopupMenuItem(value: r, child: Text('Make ${titleCase(r == 'customer' ? 'organizer' : r == 'provider' ? 'vendor' : r)}')),
