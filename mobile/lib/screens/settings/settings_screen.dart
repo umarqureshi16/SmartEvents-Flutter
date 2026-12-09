@@ -215,12 +215,32 @@ class _PasswordCardState extends State<_PasswordCard> {
   final _confirm = TextEditingController();
   bool _show = false;
   bool _busy = false;
+  // Accounts made with Google have no password until they set one here.
+  bool _hasPassword = true;
+
+  @override
+  void initState() {
+    super.initState();
+    Api.instance.get('/auth/password').then((res) {
+      final has = (res['data'] as Map?)?['hasPassword'];
+      if (mounted && has == false) setState(() => _hasPassword = false);
+    }).catchError((_) {});
+  }
+
+  @override
+  void dispose() {
+    _current.dispose();
+    _next.dispose();
+    _confirm.dispose();
+    super.dispose();
+  }
 
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
     setState(() => _busy = true);
     try {
-      final res = await Api.instance.put('/auth/password', {'currentPassword': _current.text, 'newPassword': _next.text});
+      final res = await Api.instance.put('/auth/password', {if (_hasPassword) 'currentPassword': _current.text, 'newPassword': _next.text});
+      _hasPassword = true;
       _current.clear();
       _next.clear();
       _confirm.clear();
@@ -236,16 +256,17 @@ class _PasswordCardState extends State<_PasswordCard> {
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
     final u = context.watch<AppState>().user;
-    final google = u?.raw['googleId'] != null;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Form(
           key: _form,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            _CardTitle(Icons.lock_outline_rounded, 'Password',
-                google ? 'You sign in with Google. Use "Forgot password" on the sign-in screen to add a password.' : 'Change the password you sign in with'),
-            TextFormField(
+            _CardTitle(Icons.lock_outline_rounded, _hasPassword ? 'Password' : 'Set a password',
+                _hasPassword
+                    ? 'Change the password you sign in with'
+                    : 'You signed up with Google, so your account has no password yet. Set one to also sign in with ${u?.email ?? 'your email'} and a password. Google sign-in keeps working.'),
+            if (_hasPassword) TextFormField(
               controller: _current,
               obscureText: !_show,
               decoration: InputDecoration(
@@ -258,17 +279,27 @@ class _PasswordCardState extends State<_PasswordCard> {
               ),
               validator: (v) => (v ?? '').isEmpty ? 'Your current password is required' : null,
             ),
-            const SizedBox(height: 12),
+            if (_hasPassword) const SizedBox(height: 12),
             TextFormField(
               controller: _next,
               obscureText: !_show,
               maxLength: 128,
               onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(labelText: 'New password', counterText: ''),
+              decoration: InputDecoration(
+                labelText: 'New password',
+                counterText: '',
+                suffixIcon: _hasPassword
+                    ? null
+                    : IconButton(
+                        tooltip: _show ? 'Hide passwords' : 'Show passwords',
+                        icon: Icon(_show ? Icons.visibility_off_rounded : Icons.visibility_rounded),
+                        onPressed: () => setState(() => _show = !_show),
+                      ),
+              ),
               validator: (v) {
                 final err = V.newPassword(v, name: u?.name ?? '', email: u?.email ?? '');
                 if (err != null) return err;
-                return v == _current.text ? 'New password must be different from the current one' : null;
+                return _hasPassword && v == _current.text ? 'New password must be different from the current one' : null;
               },
             ),
             const SizedBox(height: 12),
@@ -281,7 +312,7 @@ class _PasswordCardState extends State<_PasswordCard> {
             const SizedBox(height: 12),
             PasswordChecklist(rules: passwordRules(_next.text, name: u?.name ?? '', email: u?.email ?? ''), muted: p.muted, ok: p.success),
             const SizedBox(height: 14),
-            FilledButton(onPressed: _busy ? null : _save, child: Text(_busy ? 'Saving…' : 'Change password')),
+            FilledButton(onPressed: _busy ? null : _save, child: Text(_busy ? 'Saving…' : (_hasPassword ? 'Change password' : 'Set password'))),
           ]),
         ),
       ),
