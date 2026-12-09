@@ -11,6 +11,7 @@ const { BadRequestError, UnauthorizedError, ForbiddenError, NotFoundError, Confl
 const { sendVerificationEmail } = require('./mailService');
 const adminCodeService = require('./adminCodeService');
 const superAdminAccess = require('./superAdminAccess');
+const { passwordProblems } = require('../utils/passwordPolicy');
 const { AppError } = require('../utils/AppError');
 
 const ELEVATED = (r) => r === 'admin' || r === 'superadmin';
@@ -410,6 +411,27 @@ class AuthService {
         user.password = await bcrypt.hash(newPassword, 10);
         await user.save();
         return true;
+    }
+
+    /**
+     * The Super Admin sets a new password for someone (they forgot it, or the
+     * account was handed over). Passwords are stored only as bcrypt hashes, so
+     * the old one can never be shown; it can only be replaced. The Super Admin
+     * account itself signs in with the access code and is not changed here.
+     */
+    async setPasswordByAdmin(userId, newPassword) {
+        const user = await User.findById(userId).select('+password');
+        if (!user) throw new NotFoundError('User not found.');
+        if (user.role === 'superadmin') {
+            throw new BadRequestError('The Super Admin signs in with the access code; change that under Access code.');
+        }
+        const problems = passwordProblems(newPassword, { name: user.name, email: user.email });
+        if (problems.length) throw new BadRequestError(problems.join('. ') + '.');
+        user.password = await bcrypt.hash(String(newPassword), 10);
+        user.resetPasswordToken = undefined;
+        user.resetPasswordExpires = undefined;
+        await user.save();
+        return user;
     }
 
     async generateResetToken(email) {

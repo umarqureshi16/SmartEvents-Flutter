@@ -208,6 +208,19 @@ class SuperAdminController {
             data: { id: user._id, name: user.name, email: user.email, role: user.role, status: user.status, isEmailVerified: user.isEmailVerified, createdAt: user.createdAt },
         });
     });
+
+    // Sets a new password for an account. The old password is never readable.
+    static setUserPassword = asyncHandler(async (req, res) => {
+        if (String(req.params.id) === String(req.user.id)) {
+            throw new BadRequestError('Change your own sign-in from Access code.');
+        }
+        const user = await authService.setPasswordByAdmin(req.params.id, req.body?.password);
+        await AuditLog.create({
+            action: 'USER_PASSWORD_SET', actor: req.user.id, targetType: 'user', targetId: user._id,
+            severity: 'critical', ipAddress: req.ip, metadata: { email: user.email },
+        });
+        res.json({ success: true, message: `${user.name}'s password has been changed. Tell them the new one.` });
+    });
 }
 
 module.exports = SuperAdminController;

@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { createPortal } from 'react-dom';
 import { toast } from 'react-hot-toast';
-import { Search, Download, Eye, ShieldCheck, BadgeCheck, Loader2, X, Mail, Calendar, Package, Star, AlertTriangle, Briefcase, UserPlus } from 'lucide-react';
+import { Search, Download, Eye, ShieldCheck, BadgeCheck, Loader2, X, Mail, Calendar, Package, Star, AlertTriangle, Briefcase, UserPlus, KeyRound } from 'lucide-react';
 import axios from '../../api/axios';
 import { useConfirm, Modal, PasswordField } from '../ui';
 import PasswordChecklist from '../ui/PasswordChecklist';
@@ -33,6 +33,8 @@ export default function UserManagement() {
     const [busy, setBusy] = useState(null);
     const [openId, setOpenId] = useState(null);
     const [creating, setCreating] = useState(false);
+    // Super Admin: the account whose password is being set.
+    const [pwFor, setPwFor] = useState(null);
 
     const load = useCallback(async () => {
         try {
@@ -167,6 +169,10 @@ export default function UserManagement() {
                                                         {u.businessDetails?.verified ? 'Unverify' : 'Verify'}
                                                     </button>
                                                 )}
+                                                {isSuper && manage && u.role !== 'superadmin' && (
+                                                    <button type="button" onClick={() => setPwFor(u)} aria-label={`Set password for ${u.name}`} title="Set password"
+                                                        className="w-7 h-7 grid place-items-center rounded-lg border border-border text-muted hover:text-fg"><KeyRound size={14} /></button>
+                                                )}
                                                 <button type="button" onClick={() => setOpenId(u._id)} aria-label={`Details of ${u.name}`} className="w-7 h-7 grid place-items-center rounded-lg border border-border text-muted hover:text-fg"><Eye size={14} /></button>
                                             </div>
                                         </td>
@@ -179,7 +185,9 @@ export default function UserManagement() {
             )}
             {creating && <CreateAccount onClose={() => setCreating(false)} onCreated={load} />}
             {!isSuper && <p className="text-[11px] text-muted flex items-center gap-1.5"><ShieldCheck size={12} aria-hidden="true" /> Admin and super admin accounts can only be changed by a super admin.</p>}
-            {openId && <UserDetail id={openId} onClose={() => setOpenId(null)} />}
+            {openId && <UserDetail id={openId} onClose={() => setOpenId(null)}
+                onSetPassword={isSuper && openId !== meId ? (u) => { setOpenId(null); setPwFor(u); } : null} />}
+            {pwFor && <SetPassword user={pwFor} onClose={() => setPwFor(null)} />}
         </section>
     );
 }
@@ -194,7 +202,7 @@ function Stat({ icon: Icon, label, value }) {
 }
 
 /** One account's full picture in a side panel. */
-function UserDetail({ id, onClose }) {
+function UserDetail({ id, onClose, onSetPassword }) {
     const [d, setD] = useState(null);
     useEffect(() => {
         let live = true;
@@ -265,6 +273,13 @@ function UserDetail({ id, onClose }) {
                                 </ul>
                             )}
                         </div>
+                        {onSetPassword && d.user.role !== 'superadmin' && (
+                            <div className="rounded-2xl border border-border p-3 text-xs space-y-2">
+                                <p className="font-bold text-fg flex items-center gap-1.5"><KeyRound size={12} aria-hidden="true" />Password</p>
+                                <p className="text-muted">Passwords are stored scrambled, so nobody can read them, not even you. You can set a new one and tell {d.user.name} what it is.</p>
+                                <button type="button" onClick={() => onSetPassword(d.user)} className="px-3 py-1.5 rounded-lg bg-brand hover:bg-brand-hover text-white font-bold">Set a new password</button>
+                            </div>
+                        )}
                         <p className="text-[11px] text-muted">Joined {new Date(d.user.createdAt).toLocaleDateString()}{d.user.lastLogin ? ` · last signed in ${new Date(d.user.lastLogin).toLocaleString()}` : ''}</p>
                     </div>
                 )}
@@ -340,6 +355,50 @@ function CreateAccount({ onClose, onCreated }) {
                     <button type="button" onClick={onClose} className="px-4 py-2 rounded-xl text-xs font-bold border border-border text-fg hover:bg-fg/5">Cancel</button>
                     <button type="submit" disabled={saving} className="px-4 py-2 rounded-xl text-xs font-bold bg-brand hover:bg-brand-hover text-white disabled:opacity-60 flex items-center gap-1.5">
                         {saving && <Loader2 size={13} className="animate-spin" aria-hidden="true" />}Create account
+                    </button>
+                </div>
+            </form>
+        </Modal>
+    );
+}
+
+/** Super Admin only: replace someone's password. The old one can never be shown. */
+function SetPassword({ user, onClose }) {
+    const [password, setPassword] = useState('');
+    const [saving, setSaving] = useState(false);
+    const [error, setError] = useState('');
+
+    const submit = async (e) => {
+        e.preventDefault();
+        if (!isStrongPassword(password, { name: user.name, email: user.email })) return setError('The password does not meet every rule below.');
+        setSaving(true);
+        setError('');
+        try {
+            const res = await axios.put(`/super-admin/users/${user._id}/password`, { password });
+            toast.success(res.data.message || 'Password changed.');
+            onClose();
+        } catch (err) {
+            const r = err.response;
+            setError(r?.data?.message || (r ? `Could not change the password (error ${r.status}).` : 'Cannot reach the server.'));
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    return (
+        <Modal open onClose={onClose} title={`Set a password for ${user.name}`} description="Their current password stops working at once. Tell them the new one; they can change it later from their profile.">
+            <form onSubmit={submit} className="space-y-3" noValidate>
+                <p className="text-xs text-muted">{user.email}</p>
+                <div className="space-y-1">
+                    <label htmlFor="set-user-password" className="text-xs font-semibold text-fg">New password</label>
+                    <PasswordField id="set-user-password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" className={input} />
+                    <PasswordChecklist password={password} name={user.name} email={user.email} />
+                </div>
+                {error && <p role="alert" className="text-xs text-danger font-semibold">{error}</p>}
+                <div className="flex justify-end gap-2 pt-1">
+                    <button type="button" onClick={onClose} className="px-4 py-2 rounded-xl text-xs font-bold border border-border text-fg hover:bg-fg/5">Cancel</button>
+                    <button type="submit" disabled={saving} className="px-4 py-2 rounded-xl text-xs font-bold bg-brand hover:bg-brand-hover text-white disabled:opacity-60 flex items-center gap-1.5">
+                        {saving && <Loader2 size={13} className="animate-spin" aria-hidden="true" />}Set password
                     </button>
                 </div>
             </form>

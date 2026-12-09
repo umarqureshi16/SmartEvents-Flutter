@@ -31,5 +31,6 @@ router.put('/signup-code', SuperAdminController.changeSignupCode);
 router.get('/login-code', SuperAdminController.getLoginCodeStatus);
 router.put('/login-code', SuperAdminController.changeLoginCode);
 router.post('/users', validate(createAccountSchema), SuperAdminController.createAccount);
+router.put('/users/:id/password', SuperAdminController.setUserPassword);
 
 module.exports = router;
