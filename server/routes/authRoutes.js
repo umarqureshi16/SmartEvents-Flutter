@@ -24,6 +24,7 @@ router.post('/forgot-password', validate(forgotPasswordSchema), authController.f
 router.post('/reset-password', validate(resetPasswordSchema), authController.resetPassword);
 
 router.put('/profile', auth, validate(updateProfileSchema), authController.updateProfile);
+router.get('/password', auth, authController.passwordStatus);
 router.put('/password', auth, validate(changePasswordSchema), authController.changePassword);
 router.post('/contact', validate(contactSchema), authController.submitContact);
 

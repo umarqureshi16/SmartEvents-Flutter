@@ -99,7 +99,8 @@ function Login({ onLoginSuccess }) {
             } else if (status === 403 && message.toLowerCase().includes('verify')) {
                 setUnverifiedEmail(email);
             }
-            toast.error(message);
+            // Accounts made with Google have no password unless one was set for them.
+            toast.error(status === 401 ? `${message} If you joined with Google, use "Continue with Google".` : message, { duration: status === 401 ? 7000 : 4000 });
         } finally {
             setLoading(false);
         }

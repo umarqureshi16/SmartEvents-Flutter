@@ -20,6 +20,16 @@ describe('Super Admin sets a user\'s password', () => {
         expect(await AuditLog.findOne({ action: 'USER_PASSWORD_SET', targetId: user.id })).toBeTruthy();
     });
 
+    test('a Google account has no password: sign-in says so plainly, then works once one is set', async () => {
+        const User = require('../../models/User');
+        const g = await User.create({ name: 'Google Person', email: 'gperson@test.com', googleId: 'g-123', role: 'customer', isEmailVerified: true });
+        const before = await signIn('gperson@test.com', 'Fresh!Key2027');
+        expect(before.status).toBe(401);
+        expect(before.body.message).toBe('Invalid email or password.');
+        expect((await setPassword(await superAdminToken(), g._id, 'Fresh!Key2027')).status).toBe(200);
+        expect((await signIn('gperson@test.com', 'Fresh!Key2027')).status).toBe(200);
+    });
+
     test('the password rules still apply', async () => {
         const sa = await superAdminToken();
         const user = await makeUser('provider');

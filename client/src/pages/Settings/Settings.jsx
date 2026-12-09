@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { toast } from 'react-hot-toast';
 import { Save, KeyRound, User as UserIcon, Palette, Globe2 } from 'lucide-react';
@@ -29,6 +29,11 @@ export default function Settings({ user }) {
     const [pw, setPw] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
     const [pwErrors, setPwErrors] = useState({});
     const [savingPw, setSavingPw] = useState(false);
+    // Accounts made with Google have no password until they set one here.
+    const [hasPassword, setHasPassword] = useState(true);
+    useEffect(() => {
+        axios.get('/auth/password').then((r) => setHasPassword(r.data.data?.hasPassword !== false)).catch(() => {});
+    }, []);
 
     const saveProfile = async (e) => {
         e.preventDefault();
@@ -59,7 +64,7 @@ export default function Settings({ user }) {
     const savePassword = async (e) => {
         e.preventDefault();
         const errs = {};
-        if (!pw.currentPassword) errs.currentPassword = 'Enter your current password.';
+        if (hasPassword && !pw.currentPassword) errs.currentPassword = 'Enter your current password.';
         if (!isStrongPassword(pw.newPassword, { name: user?.name, email: user?.email })) errs.newPassword = 'Choose a stronger password: it must meet every rule below.';
         else if (pw.newPassword === pw.currentPassword) errs.newPassword = 'The new password must be different from the current one.';
         if (pw.newPassword !== pw.confirmPassword) errs.confirmPassword = 'The passwords do not match.';
@@ -69,10 +74,11 @@ export default function Settings({ user }) {
         setSavingPw(true);
         try {
             const res = await axios.put('/auth/password', {
-                currentPassword: pw.currentPassword,
+                ...(hasPassword ? { currentPassword: pw.currentPassword } : {}),
                 newPassword: pw.newPassword,
             });
-            toast.success(res.data.message || 'Password changed.');
+            toast.success(res.data.message || 'Password changed.', { duration: 6000 });
+            setHasPassword(true);
             setPw({ currentPassword: '', newPassword: '', confirmPassword: '' });
         } catch (err) {
             const data = err.response?.data;
@@ -138,17 +144,23 @@ export default function Settings({ user }) {
             {/* Password */}
             <Card className="p-8 space-y-4">
                 <h3 className="text-sm font-bold flex items-center gap-2">
-                    <KeyRound size={14} aria-hidden="true" /> Change password
+                    <KeyRound size={14} aria-hidden="true" /> {hasPassword ? 'Change password' : 'Set a password'}
                 </h3>
+                {!hasPassword && (
+                    <p className="text-xs text-muted">
+                        You signed up with Google, so your account has no password yet. Set one to also sign in
+                        with <b className="text-fg">{user?.email}</b> and a password. Google sign-in keeps working.
+                    </p>
+                )}
                 <form onSubmit={savePassword} className="space-y-4">
-                    <Input
+                    {hasPassword && <Input
                         label="Current password"
                         type="password"
                         autoComplete="current-password"
                         value={pw.currentPassword}
                         onChange={(e) => setPw(p => ({ ...p, currentPassword: e.target.value }))}
                         error={pwErrors.currentPassword}
-                    />
+                    />}
                     <Input
                         label="New password"
                         type="password"
@@ -167,7 +179,7 @@ export default function Settings({ user }) {
                         error={pwErrors.confirmPassword}
                     />
                     <Button type="submit" variant="secondary" icon={KeyRound} loading={savingPw}>
-                        Change password
+                        {hasPassword ? 'Change password' : 'Set password'}
                     </Button>
                 </form>
             </Card>

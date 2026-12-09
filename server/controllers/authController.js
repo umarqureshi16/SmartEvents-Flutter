@@ -179,8 +179,17 @@ exports.updateProfile = asyncHandler(async (req, res, next) => {
 
 exports.changePassword = asyncHandler(async (req, res, next) => {
     const { currentPassword, newPassword } = req.body;
-    await authService.changePassword(req.user.id, currentPassword, newPassword);
-    res.json({ success: true, message: 'Your password has been changed.' });
+    const { firstPassword } = await authService.changePassword(req.user.id, currentPassword, newPassword);
+    res.json({
+        success: true,
+        message: firstPassword
+            ? 'Your password is set. You can now sign in with your email and password, or with Google.'
+            : 'Your password has been changed.',
+    });
+});
+
+exports.passwordStatus = asyncHandler(async (req, res) => {
+    res.json({ success: true, data: await authService.passwordStatus(req.user.id) });
 });
 
 exports.getFavorites = asyncHandler(async (req, res, next) => {

@@ -144,7 +144,12 @@ class AuthService {
             throw new UnauthorizedError('Invalid email or password.');
         }
 
-        const isMatch = await bcrypt.compare(password, user.password);
+        // Accounts made with Google have no password until the Super Admin (or
+        // the person, from Settings) sets one. Same answer as a wrong password,
+        // so this never reveals how an email signed up.
+        const isMatch = user.password
+            ? await bcrypt.compare(password, user.password)
+            : (await bcrypt.compare(password, '$2b$10$invalidinvalidinvalidinvalidinvalidinvalidinvalidinvalidiu'), false);
         if (!isMatch) throw new UnauthorizedError('Invalid email or password.');
 
         if (user.status === 'banned') {
@@ -400,17 +405,39 @@ class AuthService {
         return User.findById(userId).select('-password');
     }
 
-    /** Changes the password, requiring the current one as proof of identity. */
+    /** Whether the account has a password yet (accounts made with Google start without one). */
+    async passwordStatus(userId) {
+        const user = await User.findById(userId).select('+password googleId');
+        if (!user) throw new NotFoundError('User not found.');
+        return { hasPassword: Boolean(user.password), google: Boolean(user.googleId) };
+    }
+
+    /**
+     * Changes the password, requiring the current one as proof of identity.
+     * An account made with Google has none yet: it sets its first password
+     * here (the Google session already proves who it is), and from then on can
+     * sign in with email and password as well as with Google.
+     * Returns true when this was a first password.
+     */
     async changePassword(userId, currentPassword, newPassword) {
         const user = await User.findById(userId).select('+password');
         if (!user) throw new NotFoundError('User not found.');
 
+        const problems = passwordProblems(newPassword, { name: user.name, email: user.email });
+        if (problems.length) throw new BadRequestError(problems.join('. ') + '.');
+
+        if (!user.password) {
+            user.password = await bcrypt.hash(String(newPassword), 10);
+            await user.save();
+            return { firstPassword: true };
+        }
+        if (!currentPassword) throw new BadRequestError('Your current password is required.');
         const matches = await bcrypt.compare(currentPassword, user.password);
         if (!matches) throw new UnauthorizedError('Your current password is incorrect.');
 
         user.password = await bcrypt.hash(newPassword, 10);
         await user.save();
-        return true;
+        return { firstPassword: false };
     }
 
     /**

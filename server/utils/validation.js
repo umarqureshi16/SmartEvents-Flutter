@@ -185,7 +185,8 @@ const updateProfileSchema = z.object({
 }).refine(d => d.name || d.email, { message: "Provide a name or an email to update" });
 
 const changePasswordSchema = z.object({
-    currentPassword: z.string().min(1, "Your current password is required"),
+    // Left out by accounts made with Google, which have no password yet.
+    currentPassword: z.string().max(MAX_LENGTH).optional(),
     newPassword: z.string().max(MAX_LENGTH)
 }).superRefine((d, ctx) => {
     checkPassword(ctx, d.newPassword, 'newPassword');
