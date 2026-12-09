@@ -44,7 +44,7 @@ export default function Announcements() {
     const valid = form.title.trim().length >= 3 && form.message.trim().length >= 5;
 
     return (
-        <section className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-4" aria-label="Announcements">
+        <section className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-4 items-start" aria-label="Announcements">
             <form onSubmit={send} className="bg-surface border border-border rounded-3xl p-4 sm:p-6 space-y-3">
                 <h3 className="text-lg font-black text-fg flex items-center gap-2"><Megaphone size={18} className="text-brand" aria-hidden="true" />New announcement</h3>
                 <div>

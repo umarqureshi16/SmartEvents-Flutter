@@ -233,7 +233,7 @@ export default function SuperAdminDashboard({ user }) {
                         <p className="text-[10px] font-black uppercase tracking-widest text-brand">
                             Platform Governance
                         </p>
-                        <h1 className="text-3xl font-extrabold tracking-tight mt-1">
+                        <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight mt-1">
                             Welcome back, {user?.name?.split(' ')[0] || 'Administrator'}
                         </h1>
                         <p className="text-sm text-muted mt-1">

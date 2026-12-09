@@ -26,6 +26,7 @@ function Kpi({ icon: Icon, label, value, sub, onClick }) {
 }
 
 function Bars({ rows }) {
+    if (!rows.length) return <p className="text-sm text-muted">No bookings yet.</p>;
     const max = Math.max(1, ...rows.map((r) => r.value));
     return (
         <ul className="space-y-2">
@@ -77,7 +78,7 @@ export default function BusinessOverview() {
                 <Kpi icon={Percent} label={`Platform fee ${revenue.feeRate * 100}%`} value={formatCurrency(revenue.platformFee)} sub={`${formatCurrency(revenue.pendingFee)} more when escrow releases`} />
             </div>
 
-            <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
                 <section className="xl:col-span-2 bg-surface border border-border rounded-3xl p-5">
                     <h3 className="text-sm font-black text-fg uppercase tracking-wider mb-3">Booking value by month</h3>
                     <div className="h-56">
@@ -97,7 +98,7 @@ export default function BusinessOverview() {
                 </section>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
                 <section className="bg-surface border border-border rounded-3xl p-5 space-y-3">
                     <h3 className="text-sm font-black text-fg uppercase tracking-wider">Value by vendor field</h3>
                     {revenue.byField.length ? <Bars rows={revenue.byField.map((f) => ({ label: FIELD[f.field] || f.field, value: f.value, display: formatCurrency(f.value), color: 'bg-success' }))} /> : <p className="text-sm text-muted">No confirmed bookings yet.</p>}

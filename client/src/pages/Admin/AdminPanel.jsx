@@ -81,7 +81,7 @@ export default function AdminPanel() {
                         <ShieldCheck className="text-success" size={20} aria-hidden="true" />
                         <span className="font-mono text-xs text-success uppercase font-bold tracking-wider">Admin console</span>
                     </div>
-                    <h1 className="text-3xl font-black tracking-tight text-fg">Platform overview</h1>
+                    <h1 className="text-3xl md:text-4xl font-black tracking-tight text-fg">Platform overview</h1>
                 </div>
                 <div role="tablist" aria-label="Admin sections" className="flex gap-1 bg-surface-2 p-1.5 rounded-2xl overflow-x-auto max-w-full [scrollbar-width:none]">
                     {TABS.map(({ id, label, icon: Icon }) => (
