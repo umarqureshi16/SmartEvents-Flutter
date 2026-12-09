@@ -336,10 +336,7 @@ Stated plainly, because pretending otherwise is worse:
 
 | Document | Contents |
 |---|---|
-| [PROJECT_DOCUMENTATION.md](PROJECT_DOCUMENTATION.md) | Full technical reference — data model, every workflow, complete API reference, feature-by-feature status |
-| [IMPROVEMENT_PLAN.md](IMPROVEMENT_PLAN.md) | Engineering roadmap, with the defect log and rationale behind each fix |
-| [docs/PRD_EVENT_MANAGEMENT_SYSTEM.md](docs/PRD_EVENT_MANAGEMENT_SYSTEM.md) | Product requirements |
-| [docs/SFS_EVENT_MANAGER.md](docs/SFS_EVENT_MANAGER.md) | Software functional specification |
+| [docs/DIAGRAMS.md](docs/DIAGRAMS.md) | System diagrams (architecture, data model, booking and escrow flows), drawn from the code |
 
 ---
 
