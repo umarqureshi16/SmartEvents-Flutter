@@ -115,19 +115,19 @@ const EventDetail = () => {
     };
 
     if (loading) return (
-        <div className="min-h-screen bg-bg pt-24 pb-20 px-6 animate-pulse">
-            <div className="max-w-6xl mx-auto space-y-12">
+        <div className="min-h-screen bg-bg pt-6 pb-20 px-4 md:px-6 animate-pulse">
+            <div className="max-w-6xl mx-auto space-y-6">
                 <div className="w-32 h-6 bg-fg/5 rounded-md"></div>
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-16">
-                    <div className="space-y-8">
-                        <div className="aspect-[4/5] bg-fg/5 rounded-[40px]"></div>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div className="space-y-6">
+                        <div className="aspect-[4/5] bg-fg/5 rounded-3xl"></div>
                         <div className="grid grid-cols-3 gap-6">
                             <div className="h-24 bg-fg/5 rounded-3xl"></div>
                             <div className="h-24 bg-fg/5 rounded-3xl"></div>
                             <div className="h-24 bg-fg/5 rounded-3xl"></div>
                         </div>
                     </div>
-                    <div className="space-y-10">
+                    <div className="space-y-6">
                         <div className="space-y-4">
                             <div className="h-16 w-3/4 bg-fg/5 rounded-2xl"></div>
                             <div className="flex gap-6">
@@ -170,22 +170,22 @@ const EventDetail = () => {
     };
 
     return (
-        <div className="min-h-screen bg-bg text-fg pt-24 pb-20 px-6">
-            <div className="max-w-6xl mx-auto space-y-12">
+        <div className="min-h-screen bg-bg text-fg pt-6 pb-20 px-4 md:px-6">
+            <div className="max-w-6xl mx-auto space-y-6">
                 <button onClick={() => navigate(-1)} className="flex items-center gap-2 text-muted hover:text-fg transition-colors group">
                     <ArrowLeft size={18} className="group-hover:-translate-x-1 transition-transform" />
                     <span className="text-xs font-bold uppercase tracking-widest">Return to Grid</span>
                 </button>
 
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-16">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     {/* Visual Section */}
-                    <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} className="space-y-8">
-                        <div className={`${event.image ? 'aspect-[4/5]' : 'h-36 md:h-56'} rounded-[40px] overflow-hidden border border-border relative glass`}>
+                    <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} className="space-y-6">
+                        <div className={`${event.image ? 'aspect-[4/5]' : 'h-36 md:h-56'} rounded-3xl overflow-hidden border border-border relative glass`}>
                             {event.image ? (
                                 <img src={event.image} alt={event.title} className="w-full h-full object-cover" />
                             ) : (
                                 /* No photo yet: a short date banner instead of a tall empty box */
-                                <div className="w-full h-full flex items-end justify-between gap-6 p-6 md:p-8 bg-gradient-to-br from-brand/15 via-surface to-surface">
+                                <div className="w-full h-full flex items-end justify-between gap-6 p-6 bg-gradient-to-br from-brand/15 via-surface to-surface">
                                     <div>
                                         <div className="text-5xl md:text-6xl font-black leading-none text-brand">{new Date(event.date).getDate()}</div>
                                         <div className="text-sm font-bold uppercase tracking-widest text-muted mt-2">
@@ -216,9 +216,9 @@ const EventDetail = () => {
                     </motion.div>
 
                     {/* Data Section */}
-                    <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="space-y-10">
+                    <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="space-y-6">
                         <div className="space-y-4">
-                            <h1 className="text-4xl md:text-5xl font-black tracking-tight leading-tight">{event.title}</h1>
+                            <h1 className="text-3xl md:text-4xl font-black tracking-tight leading-tight">{event.title}</h1>
                             <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-muted">
                                 <div className="flex items-center gap-2 text-sm font-bold">
                                     <Calendar className="text-indigo-500" size={16} />
@@ -229,7 +229,7 @@ const EventDetail = () => {
                             </div>
                         </div>
 
-                        <div className="p-8 glass rounded-3xl border-border bg-surface/[0.02] space-y-4">
+                        <div className="p-6 glass rounded-3xl border-border bg-surface/[0.02] space-y-4">
                             <div className="flex justify-between items-center pb-3 border-b border-border">
                                 <div>
                                     <span className="text-[10px] font-black uppercase text-brand tracking-widest block">EVENT PROVIDER</span>
@@ -283,7 +283,7 @@ const EventDetail = () => {
                 </div>
 
                 {/* Reviews Section */}
-                <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-10">
+                <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
                     <div className="flex items-center justify-between border-b border-border pb-6">
                         <h2 className="text-3xl font-black">Reviews</h2>
                         {event.numberOfReviews > 0 && (
@@ -297,7 +297,7 @@ const EventDetail = () => {
                         )}
                     </div>
 
-                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                         {/* Review Form Column */}
                         <div className="lg:col-span-1 space-y-6">
                             {user?.role === 'customer' && hasConfirmedBooking ? (
@@ -324,7 +324,7 @@ const EventDetail = () => {
                                     <ReviewCard key={review._id} review={review} />
                                 ))
                             ) : (
-                                <div className="p-10 glass rounded-2xl border-border flex flex-col items-center justify-center text-center gap-4">
+                                <div className="p-8 glass rounded-2xl border-border flex flex-col items-center justify-center text-center gap-4">
                                     <Star size={40} className="text-muted" />
                                     <p className="text-sm font-bold text-muted uppercase tracking-widest">No reviews yet.</p>
                                 </div>
@@ -347,7 +347,7 @@ const EventDetail = () => {
                             initial={{ opacity: 0, scale: 0.95 }}
                             animate={{ opacity: 1, scale: 1 }}
                             exit={{ opacity: 0, scale: 0.95 }}
-                            className="w-full max-w-lg max-h-[90vh] overflow-y-auto bg-surface rounded-3xl border border-border p-8 shadow-2xl relative"
+                            className="w-full max-w-lg max-h-[90vh] overflow-y-auto bg-surface rounded-3xl border border-border p-6 shadow-2xl relative"
                         >
                             <button
                                 onClick={() => setIsModalOpen(false)}

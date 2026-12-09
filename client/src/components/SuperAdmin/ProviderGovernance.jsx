@@ -9,7 +9,7 @@ const trustTone = (score) => {
 
 /** Provider roster with trust standing, from GET /super-admin/providers. */
 const ProviderGovernance = ({ providers = [], onGovern, busyId }) => (
-    <div className="glass p-8 rounded-3xl border-border space-y-8 h-full">
+    <div className="glass p-6 rounded-3xl border-border space-y-6 h-full">
         <div>
             <h3 className="text-xl font-bold text-fg flex items-center gap-2">
                 <Users className="text-brand" size={20} /> Provider Oversight
@@ -20,7 +20,7 @@ const ProviderGovernance = ({ providers = [], onGovern, busyId }) => (
         </div>
 
         {providers.length === 0 ? (
-            <div className="p-12 text-center rounded-3xl border border-dashed border-border text-muted">
+            <div className="p-8 text-center rounded-3xl border border-dashed border-border text-muted">
                 <Users size={40} className="mx-auto mb-3 opacity-40" />
                 <p className="text-sm font-bold text-fg">No providers registered yet</p>
             </div>

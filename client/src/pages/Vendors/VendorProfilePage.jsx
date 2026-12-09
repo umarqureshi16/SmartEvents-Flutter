@@ -267,7 +267,7 @@ export default function VendorProfilePage({ user }) {
 
     if (loading) {
         return (
-            <div className="min-h-screen bg-bg max-w-6xl mx-auto p-6 space-y-4" aria-busy="true">
+            <div className="min-h-screen bg-bg max-w-6xl mx-auto px-4 md:px-6 py-6 space-y-4" aria-busy="true">
                 <div className="h-56 rounded-3xl bg-surface-2 animate-pulse" />
                 <div className="h-24 rounded-3xl bg-surface-2 animate-pulse" />
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">{[0, 1, 2, 3].map((i) => <div key={i} className="h-16 rounded-2xl bg-surface-2 animate-pulse" />)}</div>
@@ -277,7 +277,7 @@ export default function VendorProfilePage({ user }) {
 
     if (!profile) {
         return (
-            <div className="min-h-screen flex items-center justify-center bg-bg p-6">
+            <div className="min-h-screen flex items-center justify-center bg-bg px-4 md:px-6 py-6">
                 <div className="text-center space-y-3">
                     <h1 className="text-lg font-bold text-fg">Vendor not found</h1>
                     <Link to="/vendors" className="text-sm font-bold text-brand">Browse all vendors</Link>
@@ -390,7 +390,7 @@ export default function VendorProfilePage({ user }) {
                 <div className="pt-6" role="tabpanel">
                     {tab === 'overview' && (
                         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                            <div className="lg:col-span-2 space-y-8">
+                            <div className="lg:col-span-2 space-y-6">
                                 <section className="space-y-3">
                                     <h2 className="text-lg font-black text-fg">About</h2>
                                     <p className="text-sm text-fg/80 leading-relaxed whitespace-pre-line">
@@ -459,19 +459,19 @@ export default function VendorProfilePage({ user }) {
                     {tab === 'packages' && (
                         services.length
                             ? <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">{services.map((s) => <PackageCard key={s._id} pkg={s} onBook={openOffer} />)}</div>
-                            : <p className="text-sm text-muted py-10 text-center">No packages listed yet. You can still request a quote.</p>
+                            : <p className="text-sm text-muted py-8 text-center">No packages listed yet. You can still request a quote.</p>
                     )}
 
                     {tab === 'designs' && (
                         designs.length
                             ? <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">{designs.map((d) => <DesignCard key={d._id} d={d} onBook={openDesign} />)}</div>
-                            : <p className="text-sm text-muted py-10 text-center">No designs published yet.</p>
+                            : <p className="text-sm text-muted py-8 text-center">No designs published yet.</p>
                     )}
 
                     {tab === 'events' && (
                         events.length
                             ? <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">{events.map((ev) => <EventCard key={ev._id} ev={ev} />)}</div>
-                            : <p className="text-sm text-muted py-10 text-center">No events published yet.</p>
+                            : <p className="text-sm text-muted py-8 text-center">No events published yet.</p>
                     )}
 
                     {tab === 'gallery' && (
@@ -485,7 +485,7 @@ export default function VendorProfilePage({ user }) {
                                     ))}
                                 </div>
                             )
-                            : <p className="text-sm text-muted py-10 text-center inline-flex items-center gap-2 w-full justify-center"><Camera size={16} aria-hidden="true" />No photos yet.</p>
+                            : <p className="text-sm text-muted py-8 text-center inline-flex items-center gap-2 w-full justify-center"><Camera size={16} aria-hidden="true" />No photos yet.</p>
                     )}
 
                     {tab === 'reviews' && <VendorReviews vendorId={vendorUserId || id} />}

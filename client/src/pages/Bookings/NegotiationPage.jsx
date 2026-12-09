@@ -170,7 +170,7 @@ const NegotiationPage = () => {
     };
 
     if (loading) return (
-        <div className="min-h-screen bg-ink pt-24 pb-20 px-4 sm:px-6">
+        <div className="min-h-screen bg-ink pt-6 pb-20 px-4 sm:px-6">
             <div className="max-w-6xl mx-auto space-y-6 animate-pulse">
                 <div className="h-16 w-2/3 bg-fg/5 rounded-2xl" />
                 <div className="grid lg:grid-cols-[1fr_340px] gap-5">
@@ -219,7 +219,7 @@ const NegotiationPage = () => {
     const field = 'w-full bg-bg text-fg placeholder:text-muted border border-border rounded-xl outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition';
 
     return (
-        <div className="min-h-screen bg-ink text-fg pt-24 pb-16 px-4 sm:px-6">
+        <div className="min-h-screen bg-ink text-fg pt-6 pb-16 px-4 sm:px-6">
             <div className="max-w-6xl mx-auto space-y-5">
 
                 {/* Header */}

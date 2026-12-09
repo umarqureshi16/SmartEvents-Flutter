@@ -90,7 +90,7 @@ export default function Notifications() {
     };
 
     return (
-        <div className="min-h-screen bg-bg text-fg space-y-8 p-6 max-w-4xl mx-auto pt-6">
+        <div className="min-h-screen bg-bg text-fg space-y-6 px-4 md:px-6 py-6 max-w-4xl mx-auto">
             {/* Header */}
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-border">
                 <div className="space-y-1">
@@ -121,7 +121,7 @@ export default function Notifications() {
                         <div className="h-16 bg-surface border border-border rounded-2xl"></div>
                     </div>
                 ) : notifications.length === 0 ? (
-                    <div className="adyen-card p-12 text-center text-muted border border-border bg-surface">
+                    <div className="adyen-card p-8 text-center text-muted border border-border bg-surface">
                         <Bell size={48} className="mx-auto mb-4 opacity-20 text-muted animate-bounce" />
                         <h3 className="text-base font-bold text-fg">Your inbox is clean</h3>
                         <p className="text-xs text-muted font-semibold mt-1">You will receive live updates when users bid or counter-offer.</p>

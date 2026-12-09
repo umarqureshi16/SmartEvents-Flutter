@@ -112,7 +112,7 @@ export default function AdminPanel() {
                     {auditLogs === null ? (
                         <div className="space-y-2">{Array.from({ length: 5 }).map((_, i) => <div key={i} className="h-12 rounded-xl bg-surface-2 animate-pulse" />)}</div>
                     ) : auditLogs.length === 0 ? (
-                        <p className="p-8 text-center text-muted text-sm">Nothing recorded yet.</p>
+                        <p className="p-6 text-center text-muted text-sm">Nothing recorded yet.</p>
                     ) : (
                         <ul className="space-y-2">
                             {auditLogs.map((log) => (

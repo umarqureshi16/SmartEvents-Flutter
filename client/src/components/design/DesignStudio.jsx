@@ -240,7 +240,7 @@ export default function DesignStudio({ bookingId, currentUserId }) {
                 <section className="lg:col-span-3 space-y-4" aria-labelledby="concepts-heading">
                     <h3 id="concepts-heading" className="text-sm font-black text-fg flex items-center gap-2"><Sparkles size={16} className="text-brand" aria-hidden="true" /> Design concepts</h3>
                     {design.concepts.length === 0 ? (
-                        <div className="bg-surface border border-dashed border-border rounded-3xl p-8 text-center text-sm text-muted">
+                        <div className="bg-surface border border-dashed border-border rounded-3xl p-6 text-center text-sm text-muted">
                             Fill in the brief and press <span className="font-bold text-fg">Draft designs with AI</span>. Smartie drafts three looks — Essential, Signature and Luxe — that stay within the decor budget.
                         </div>
                     ) : design.concepts.map((c) => {

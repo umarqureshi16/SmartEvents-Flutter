@@ -92,7 +92,7 @@ const VerifyEmail = () => {
     };
 
     return (
-        <div className="min-h-screen bg-bg text-fg flex items-center justify-center p-6 relative overflow-hidden">
+        <div className="min-h-screen bg-bg text-fg flex items-center justify-center px-4 md:px-6 py-6 relative overflow-hidden">
             <div className="absolute top-0 left-0 w-full h-full bg-grid-white/[0.02] pointer-events-none" />
             <div className="absolute top-[-10%] right-[-10%] w-[40%] h-[40%] bg-emerald-500/10 blur-[120px] rounded-full animate-pulse" />
 
@@ -107,7 +107,7 @@ const VerifyEmail = () => {
                     </div>
                 </div>
 
-                <div className="glass p-8 md:p-10 rounded-[2.5rem] border border-white/10 space-y-6 text-center shadow-2xl relative overflow-hidden bg-surface/50 backdrop-blur-xl">
+                <div className="glass p-6 md:p-8 rounded-3xl border border-white/10 space-y-6 text-center shadow-2xl relative overflow-hidden bg-surface/50 backdrop-blur-xl">
                     {status === 'verifying' && (
                         <div className="space-y-4 py-8">
                             <Loader2 className="w-14 h-14 text-brand animate-spin mx-auto text-success" />

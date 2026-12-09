@@ -90,7 +90,7 @@ export default function Settings({ user }) {
     };
 
     return (
-        <div className="min-h-screen bg-bg text-fg space-y-8 p-6 max-w-3xl mx-auto">
+        <div className="min-h-screen bg-bg text-fg space-y-6 px-4 md:px-6 py-6 max-w-3xl mx-auto">
             <header className="space-y-1 border-b border-border pb-6">
                 <Badge tone="brand">Account</Badge>
                 <h1 className="text-3xl md:text-4xl font-black tracking-tight">Settings</h1>
@@ -98,7 +98,7 @@ export default function Settings({ user }) {
             </header>
 
             {/* Profile */}
-            <Card className="p-8 space-y-6">
+            <Card className="p-6 space-y-6">
                 <div className="flex items-center gap-6">
                     <div className="w-20 h-20 rounded-2xl grad-primary text-white flex items-center justify-center text-3xl font-black shrink-0">
                         {(profile.name || 'U').charAt(0).toUpperCase()}
@@ -134,7 +134,7 @@ export default function Settings({ user }) {
             </Card>
 
             {/* Region and currency */}
-            <Card className="p-8 space-y-4">
+            <Card className="p-6 space-y-4">
                 <h3 className="text-sm font-bold flex items-center gap-2">
                     <Globe2 size={14} aria-hidden="true" /> Region and currency
                 </h3>
@@ -142,7 +142,7 @@ export default function Settings({ user }) {
             </Card>
 
             {/* Password */}
-            <Card className="p-8 space-y-4">
+            <Card className="p-6 space-y-4">
                 <h3 className="text-sm font-bold flex items-center gap-2">
                     <KeyRound size={14} aria-hidden="true" /> {hasPassword ? 'Change password' : 'Set a password'}
                 </h3>
@@ -185,7 +185,7 @@ export default function Settings({ user }) {
             </Card>
 
             {/* Appearance */}
-            <Card className="p-8 space-y-4">
+            <Card className="p-6 space-y-4">
                 <h3 className="text-sm font-bold flex items-center gap-2">
                     <Palette size={14} aria-hidden="true" /> Appearance
                 </h3>

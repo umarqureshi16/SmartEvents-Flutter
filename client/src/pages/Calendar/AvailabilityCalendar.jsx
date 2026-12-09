@@ -126,7 +126,7 @@ export default function AvailabilityCalendar() {
     }
 
     return (
-        <div className="min-h-screen bg-bg text-fg space-y-8 p-6 max-w-[1440px] mx-auto pt-6">
+        <div className="min-h-screen bg-bg text-fg space-y-6 px-4 md:px-6 py-6 max-w-[1440px] mx-auto">
             {/* Header */}
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-border">
                 <div className="space-y-1">
@@ -138,7 +138,7 @@ export default function AvailabilityCalendar() {
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 {/* Calendar Grid */}
                 <div className="lg:col-span-8 space-y-6">
                     <div className="adyen-card bg-surface border border-border p-6 space-y-6 shadow-sm">

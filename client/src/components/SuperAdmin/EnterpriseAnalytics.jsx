@@ -16,7 +16,7 @@ const EnterpriseAnalytics = ({ series = [], stats = {}, onExport }) => {
     const hasData = series.some(d => d.revenue > 0 || d.bookings > 0);
 
     return (
-        <div className="glass p-8 rounded-3xl border-border space-y-10">
+        <div className="glass p-6 rounded-3xl border-border space-y-6">
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
                 <div>
                     <h3 className="text-xl font-bold text-fg flex items-center gap-2">

@@ -39,8 +39,8 @@ class ErrorBoundary extends React.Component {
 
         const stale = isStaleBuildError(this.state.error);
         return (
-            <div className="min-h-screen bg-bg flex items-center justify-center p-6 text-fg">
-                <div className="max-w-xl w-full bg-surface border border-border p-10 rounded-3xl space-y-6 text-center shadow-card">
+            <div className="min-h-screen bg-bg flex items-center justify-center px-4 md:px-6 py-6 text-fg">
+                <div className="max-w-xl w-full bg-surface border border-border p-8 rounded-3xl space-y-6 text-center shadow-card">
                     <div className="w-16 h-16 bg-warning/10 rounded-2xl mx-auto flex items-center justify-center">
                         <AlertTriangle size={32} className="text-warning" aria-hidden="true" />
                     </div>

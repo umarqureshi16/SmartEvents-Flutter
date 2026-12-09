@@ -119,7 +119,7 @@ export default function UserManagement() {
             {users === null ? (
                 <div className="space-y-2">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-14 rounded-2xl bg-surface-2 animate-pulse" />)}</div>
             ) : shown.length === 0 ? (
-                <p className="text-sm text-muted text-center py-10">No accounts match these filters.</p>
+                <p className="text-sm text-muted text-center py-8">No accounts match these filters.</p>
             ) : (
                 <div className="overflow-x-auto -mx-4 sm:mx-0">
                     <table className="min-w-full text-left text-xs">
@@ -224,7 +224,7 @@ function UserDetail({ id, onClose, onSetPassword }) {
                     <button type="button" onClick={onClose} aria-label="Close" className="w-8 h-8 grid place-items-center rounded-full hover:bg-fg/10"><X size={16} /></button>
                 </div>
                 {!d ? (
-                    <div className="p-10 grid place-items-center text-muted"><Loader2 className="animate-spin" aria-hidden="true" /></div>
+                    <div className="p-8 grid place-items-center text-muted"><Loader2 className="animate-spin" aria-hidden="true" /></div>
                 ) : (
                     <div className="p-5 space-y-5 text-sm">
                         <div className="flex items-center gap-3">

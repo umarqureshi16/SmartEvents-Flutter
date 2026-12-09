@@ -142,7 +142,7 @@ export default function Leads({ user }) {
     });
 
     return (
-        <div className="min-h-screen bg-bg text-fg space-y-8 p-6 max-w-[1440px] mx-auto pt-6">
+        <div className="min-h-screen bg-bg text-fg space-y-6 px-4 md:px-6 py-6 max-w-[1440px] mx-auto">
             {/* Header */}
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-border">
                 <div className="space-y-1">
@@ -187,7 +187,7 @@ export default function Leads({ user }) {
                     <div className="h-44 bg-surface border border-border rounded-3xl"></div>
                 </div>
             ) : filteredLeads.length === 0 ? (
-                <div className="adyen-card p-12 text-center text-muted bg-surface border border-border max-w-xl">
+                <div className="adyen-card p-8 text-center text-muted bg-surface border border-border max-w-xl">
                     <MessageSquare size={48} className="mx-auto mb-4 opacity-15 text-muted" />
                     <h3 className="text-base font-bold text-fg">No leads found</h3>
                     <p className="text-xs text-muted font-semibold mt-1">Once event organizers send you custom bids, they will show up in this center.</p>

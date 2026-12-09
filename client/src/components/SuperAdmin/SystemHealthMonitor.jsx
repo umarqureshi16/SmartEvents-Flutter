@@ -20,7 +20,7 @@ const SystemHealthMonitor = ({ health = {}, samples = [] }) => {
     const healthy = health.status === 'healthy';
 
     return (
-        <div className="glass p-6 rounded-3xl border-border space-y-8 relative overflow-hidden">
+        <div className="glass p-6 rounded-3xl border-border space-y-6 relative overflow-hidden">
             <div className="flex items-center justify-between">
                 <div>
                     <h3 className="text-sm font-bold text-fg uppercase tracking-widest flex items-center gap-2">

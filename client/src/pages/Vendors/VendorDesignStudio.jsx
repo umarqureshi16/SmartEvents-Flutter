@@ -139,7 +139,7 @@ export default function VendorDesignStudio() {
             <DesignWizard onCreated={(made) => setDesigns((list) => [...made, ...(list || [])])} />
 
             {designs === null ? <div className="h-48 rounded-3xl bg-surface-2 animate-pulse" /> : designs.length === 0 ? (
-                <p className="text-sm text-muted text-center py-10">No designs yet. Answer Smartie's questions above to create your first one.</p>
+                <p className="text-sm text-muted text-center py-8">No designs yet. Answer Smartie's questions above to create your first one.</p>
             ) : (
                 <ul className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                     {designs.map((d) => <DesignCard key={d._id} d={d} onDelete={del} onChange={(n) => setDesigns((list) => list.map((x) => (x._id === n._id ? n : x)))} />)}

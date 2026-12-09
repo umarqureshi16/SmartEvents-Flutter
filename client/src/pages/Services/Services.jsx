@@ -90,7 +90,7 @@ function Services() {
     };
 
     return (
-        <div className="min-h-screen bg-bg text-fg space-y-8 p-6 max-w-[1440px] mx-auto pt-6">
+        <div className="min-h-screen bg-bg text-fg space-y-6 px-4 md:px-6 py-6 max-w-[1440px] mx-auto">
             {/* Header */}
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-4 border-b border-border">
                 <div className="space-y-1">
@@ -205,7 +205,7 @@ function Services() {
                     <div className="h-48 bg-surface border border-border rounded-3xl"></div>
                 </div>
             ) : services.length === 0 ? (
-                <div className="adyen-card p-12 text-center text-muted border border-border bg-surface max-w-xl">
+                <div className="adyen-card p-8 text-center text-muted border border-border bg-surface max-w-xl">
                     <Package size={48} className="mx-auto mb-4 opacity-20 text-muted animate-bounce" />
                     <h3 className="text-base font-bold text-fg">Catalog is empty</h3>
                     <p className="text-xs text-muted font-semibold mt-1">Publish packages to let customers book your services.</p>

@@ -14,7 +14,7 @@ const DisputeResolutionCenter = ({ disputes = [], onResolve, busyId }) => {
     const label = (r) => (r === 'refunded_customer' ? 'refund the customer' : 'release funds to the provider');
 
     return (
-        <div className="glass p-8 rounded-3xl border-border space-y-8">
+        <div className="glass p-6 rounded-3xl border-border space-y-6">
             <div>
                 <h3 className="text-xl font-bold text-fg flex items-center gap-2">
                     <Gavel className="text-amber-400" size={20} /> Resolution Hub
@@ -26,7 +26,7 @@ const DisputeResolutionCenter = ({ disputes = [], onResolve, busyId }) => {
 
             <div className="grid grid-cols-1 gap-6">
                 {disputes.length === 0 ? (
-                    <div className="p-12 text-center rounded-3xl border border-dashed border-border text-muted">
+                    <div className="p-8 text-center rounded-3xl border border-dashed border-border text-muted">
                         <CheckCircle size={48} className="mx-auto mb-4 opacity-40" />
                         <h4 className="text-fg font-bold">No open disputes</h4>
                         <p className="text-xs mt-1">Escalated bookings will appear here for review.</p>

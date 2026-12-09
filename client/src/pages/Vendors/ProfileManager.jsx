@@ -101,7 +101,7 @@ export default function ProfileManager() {
     const removeImage = (url) => save({ ...form, portfolioImages: form.portfolioImages.filter((u) => u !== url) });
 
     // Wait for both, so the numbers do not flash as zeros first.
-    if (!form || (myId && pub === null)) return <div className="min-h-screen bg-bg p-6 max-w-6xl mx-auto"><div className="h-64 rounded-3xl bg-surface-2 animate-pulse" /></div>;
+    if (!form || (myId && pub === null)) return <div className="min-h-screen bg-bg px-4 md:px-6 py-6 max-w-6xl mx-auto"><div className="h-64 rounded-3xl bg-surface-2 animate-pulse" /></div>;
 
     const profile = pub?.profile;
     const stats = profile?.stats || {};

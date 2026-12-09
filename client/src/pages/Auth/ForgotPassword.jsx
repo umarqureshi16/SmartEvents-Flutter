@@ -39,7 +39,7 @@ const ForgotPassword = () => {
     };
 
     return (
-        <div className="min-h-screen bg-bg flex items-center justify-center p-6 relative overflow-hidden selection:bg-indigo-500/30">
+        <div className="min-h-screen bg-bg flex items-center justify-center px-4 md:px-6 py-6 relative overflow-hidden selection:bg-indigo-500/30">
             <div className="absolute top-0 left-0 w-full h-full bg-grid-white/[0.02] pointer-events-none" />
             <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-indigo-500/10 blur-[120px] rounded-full animate-pulse" />
 
@@ -48,7 +48,7 @@ const ForgotPassword = () => {
                 animate={{ opacity: 1, scale: 1 }}
                 className="w-full max-w-md relative z-10"
             >
-                <div className="glass p-8 md:p-10 rounded-[2.5rem] border-border space-y-8 relative overflow-hidden">
+                <div className="glass p-6 md:p-8 rounded-3xl border-border space-y-6 relative overflow-hidden">
                     <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/5 blur-3xl -mr-16 -mt-16" />
 
                     <button

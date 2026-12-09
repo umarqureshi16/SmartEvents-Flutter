@@ -87,7 +87,7 @@ export default function ContentModeration() {
             {!data ? (
                 <div className="space-y-2">{Array.from({ length: 5 }).map((_, i) => <div key={i} className="h-16 rounded-2xl bg-surface-2 animate-pulse" />)}</div>
             ) : data.items.length === 0 ? (
-                <p className="text-sm text-muted text-center py-10">Nothing found.</p>
+                <p className="text-sm text-muted text-center py-8">Nothing found.</p>
             ) : (
                 <ul className="divide-y divide-border">
                     {data.items.map((it) => (

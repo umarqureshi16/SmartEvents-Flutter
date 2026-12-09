@@ -41,7 +41,7 @@ export default function Favorites() {
     };
 
     return (
-        <div className="min-h-screen bg-bg text-fg space-y-8 p-6 max-w-[1440px] mx-auto pt-6">
+        <div className="min-h-screen bg-bg text-fg space-y-6 px-4 md:px-6 py-6 max-w-[1440px] mx-auto">
             {/* Header */}
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-border">
                 <div className="space-y-1">
@@ -59,7 +59,7 @@ export default function Favorites() {
                     <div className="h-44 bg-surface border border-border rounded-3xl"></div>
                 </div>
             ) : savedVendors.length === 0 ? (
-                <div className="adyen-card p-12 text-center text-muted bg-surface border border-border max-w-md">
+                <div className="adyen-card p-8 text-center text-muted bg-surface border border-border max-w-md">
                     <Heart size={48} className="mx-auto mb-4 text-muted animate-pulse" />
                     <h3 className="text-base font-bold text-fg">Your wishlist is empty</h3>
                     <p className="text-xs text-muted font-semibold mt-1">Shortlist vendors from the marketplace to keep track of their catalogs.</p>

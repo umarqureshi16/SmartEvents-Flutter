@@ -125,7 +125,7 @@ export default function OrganizerProfile() {
         }
     };
 
-    if (!data) return <div className="min-h-screen bg-bg max-w-6xl mx-auto p-6"><div className="h-56 rounded-3xl bg-surface-2 animate-pulse" /></div>;
+    if (!data) return <div className="min-h-screen bg-bg max-w-6xl mx-auto px-4 md:px-6 py-6"><div className="h-56 rounded-3xl bg-surface-2 animate-pulse" /></div>;
     const { user, stats } = data;
     const go = (t) => setParams({ tab: t });
 
@@ -285,7 +285,7 @@ export default function OrganizerProfile() {
 
 function Empty({ text, action }) {
     return (
-        <div className="bg-surface border border-dashed border-border rounded-3xl p-10 text-center space-y-3">
+        <div className="bg-surface border border-dashed border-border rounded-3xl p-8 text-center space-y-3">
             <p className="text-sm text-muted">{text}</p>
             {action && <Link to={action[1]} className="inline-block bg-brand hover:bg-brand-hover text-white text-sm font-bold rounded-xl px-4 py-2">{action[0]}</Link>}
         </div>

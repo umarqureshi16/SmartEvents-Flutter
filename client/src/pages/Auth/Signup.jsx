@@ -112,15 +112,15 @@ function Signup({ onLoginSuccess }) {
     // Screen shown after successful registration requiring email verification
     if (isRegistered) {
         return (
-            <div className="min-h-screen bg-bg text-fg flex flex-col justify-center items-center py-12 px-6">
-                <div className="max-w-md w-full space-y-8">
+            <div className="min-h-screen bg-bg text-fg flex flex-col justify-center items-center py-8 px-4 md:px-6">
+                <div className="max-w-md w-full space-y-6">
                     <div className="text-center space-y-3">
                         <div className="flex justify-center mb-2">
                             <EventManagerLogo tone="theme" />
                         </div>
                     </div>
 
-                    <div className="adyen-card p-8 bg-surface border border-border text-center space-y-6">
+                    <div className="adyen-card p-6 bg-surface border border-border text-center space-y-6">
                         <div className="w-16 h-16 rounded-full bg-emerald-500/20 text-success flex items-center justify-center mx-auto border border-emerald-500/30 shadow-lg shadow-emerald-500/10">
                             <Mail className="w-8 h-8" />
                         </div>
@@ -162,8 +162,8 @@ function Signup({ onLoginSuccess }) {
     }
 
     return (
-        <div className="min-h-screen bg-bg text-fg flex flex-col justify-center items-center py-12 px-6">
-            <div className="max-w-md w-full space-y-8">
+        <div className="min-h-screen bg-bg text-fg flex flex-col justify-center items-center py-8 px-4 md:px-6">
+            <div className="max-w-md w-full space-y-6">
                 <div className="text-center space-y-3">
                     <div className="flex justify-center mb-2">
                         <EventManagerLogo tone="theme" />

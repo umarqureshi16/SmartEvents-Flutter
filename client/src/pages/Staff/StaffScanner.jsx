@@ -65,7 +65,7 @@ export default function StaffScanner() {
     };
 
     return (
-        <div className="min-h-screen bg-bg text-fg space-y-8 p-6 max-w-[1440px] mx-auto pt-6">
+        <div className="min-h-screen bg-bg text-fg space-y-6 px-4 md:px-6 py-6 max-w-[1440px] mx-auto">
             {/* Header */}
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-border">
                 <div className="space-y-1">
@@ -86,7 +86,7 @@ export default function StaffScanner() {
             </div>
 
             {/* Scanner form */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 <div className="lg:col-span-6 space-y-6">
                     <div className="adyen-card p-6 bg-surface border border-border space-y-4">
                         <h3 className="text-sm font-black text-fg uppercase tracking-wider">Gate Check Terminal</h3>

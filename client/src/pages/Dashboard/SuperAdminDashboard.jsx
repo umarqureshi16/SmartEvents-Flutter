@@ -195,7 +195,7 @@ export default function SuperAdminDashboard({ user }) {
 
     if (loading) {
         return (
-            <div className="min-h-screen bg-ink px-6 py-10">
+            <div className="min-h-screen bg-ink px-4 md:px-6 py-8">
                 <div className="max-w-7xl mx-auto space-y-6 animate-pulse">
                     <div className="h-10 w-72 bg-fg/5 rounded-xl" />
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -210,7 +210,7 @@ export default function SuperAdminDashboard({ user }) {
 
     if (error) {
         return (
-            <div className="min-h-screen bg-ink flex flex-col items-center justify-center gap-4 px-6 text-center">
+            <div className="min-h-screen bg-ink flex flex-col items-center justify-center gap-4 px-4 md:px-6 text-center">
                 <AlertTriangle size={48} className="text-rose-400" />
                 <h2 className="text-xl font-bold text-fg">Governance console unavailable</h2>
                 <p className="text-sm text-muted max-w-md">{error}</p>
@@ -225,8 +225,8 @@ export default function SuperAdminDashboard({ user }) {
     }
 
     return (
-        <div className="min-h-screen bg-ink text-fg px-4 sm:px-6 py-10">
-            <div className="max-w-7xl mx-auto space-y-8">
+        <div className="min-h-screen bg-ink text-fg px-4 sm:px-6 py-8">
+            <div className="max-w-7xl mx-auto space-y-6">
 
                 <header className="flex flex-col md:flex-row md:items-end justify-between gap-4">
                     <div>

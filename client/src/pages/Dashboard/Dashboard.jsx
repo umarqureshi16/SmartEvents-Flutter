@@ -28,7 +28,7 @@ export default function Dashboard({ user }) {
 
     if (!View) {
         return (
-            <div className="min-h-screen bg-bg px-6 py-16">
+            <div className="min-h-screen bg-bg px-4 md:px-6 py-10">
                 <div className="max-w-xl mx-auto">
                     <EmptyState
                         icon={UserX}

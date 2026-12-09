@@ -143,10 +143,10 @@ export default function ExploreEvents({ user }) {
     );
 
     return (
-        <div className="min-h-screen bg-bg text-fg p-6 max-w-[1440px] mx-auto space-y-8">
+        <div className="min-h-screen bg-bg text-fg px-4 md:px-6 py-6 max-w-[1440px] mx-auto space-y-6">
             <header className="space-y-3">
                 <Badge tone="brand">Event marketplace</Badge>
-                <h1 className="text-4xl md:text-5xl font-black tracking-tight">
+                <h1 className="text-3xl md:text-4xl font-black tracking-tight">
                     {category === 'All' ? 'Explore events' : `${category} events`}
                 </h1>
                 <p className="text-sm text-muted max-w-2xl">

@@ -164,7 +164,7 @@ export function SkeletonList({ count = 4, height = 'h-32', cols = 'md:grid-cols-
  */
 export function EmptyState({ icon: Icon = Inbox, title, description, action }) {
     return (
-        <div className="flex flex-col items-center justify-center text-center py-16 px-6 rounded-3xl border border-dashed border-border">
+        <div className="flex flex-col items-center justify-center text-center py-10 px-6 rounded-3xl border border-dashed border-border">
             <Icon size={44} className="text-muted opacity-40 mb-4" aria-hidden="true" />
             <h3 className="text-base font-bold text-fg">{title}</h3>
             {description && <p className="text-sm text-muted mt-1.5 max-w-sm">{description}</p>}
@@ -187,7 +187,7 @@ export function ErrorState({ message, onRetry }) {
     return (
         <div
             role="alert"
-            className="flex flex-col items-center justify-center text-center py-16 px-6 rounded-3xl border border-danger/20 bg-danger/5"
+            className="flex flex-col items-center justify-center text-center py-10 px-6 rounded-3xl border border-danger/20 bg-danger/5"
         >
             <AlertTriangle size={44} className="text-danger mb-4" aria-hidden="true" />
             <h3 className="text-base font-bold text-fg">Something went wrong</h3>

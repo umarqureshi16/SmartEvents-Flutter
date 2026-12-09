@@ -59,7 +59,7 @@ export default function BudgetTracker() {
     };
 
     return (
-        <div className="min-h-screen bg-bg text-fg space-y-8 p-6 max-w-[1440px] mx-auto pt-6">
+        <div className="min-h-screen bg-bg text-fg space-y-6 px-4 md:px-6 py-6 max-w-[1440px] mx-auto">
             {/* Header */}
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-border">
                 <div className="space-y-1">
@@ -71,7 +71,7 @@ export default function BudgetTracker() {
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 {/* Left: Input parameters */}
                 <div className="lg:col-span-6 space-y-6">
                     <div className="adyen-card p-6 bg-surface border border-border space-y-4">
@@ -164,7 +164,7 @@ export default function BudgetTracker() {
                 {/* Right: AI Report & Charts */}
                 <div className="lg:col-span-6">
                     {!report ? (
-                        <div className="h-full adyen-card p-12 bg-surface border border-border text-center flex flex-col justify-center items-center text-muted">
+                        <div className="h-full adyen-card p-8 bg-surface border border-border text-center flex flex-col justify-center items-center text-muted">
                             <PieIcon size={48} className="opacity-15 mb-3 text-muted animate-bounce" />
                             <h4 className="text-sm font-bold text-fg">Audit Report Pending</h4>
                             <p className="text-xs text-muted font-semibold max-w-xs mt-1">Configure your target budget parameters and run Smartie AI audit to display allocation charts.</p>

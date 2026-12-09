@@ -69,7 +69,7 @@ export default function TicketWallet({ user }) {
     }
 
     return (
-        <div className="min-h-screen bg-bg text-fg space-y-8 p-6 max-w-[1440px] mx-auto pt-6">
+        <div className="min-h-screen bg-bg text-fg space-y-6 px-4 md:px-6 py-6 max-w-[1440px] mx-auto">
             {/* Header */}
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-4 border-b border-border">
                 <div className="space-y-1">
@@ -129,7 +129,7 @@ export default function TicketWallet({ user }) {
             )}
 
             {filteredTickets.length === 0 && (
-                <div className="adyen-card p-10 text-center bg-surface border border-dashed border-border rounded-3xl space-y-2">
+                <div className="adyen-card p-8 text-center bg-surface border border-dashed border-border rounded-3xl space-y-2">
                     <QrCode size={36} className="mx-auto text-muted" aria-hidden="true" />
                     <p className="text-sm font-bold text-fg">{searchQuery ? 'No passes match your search.' : 'No passes yet'}</p>
                     {!searchQuery && <p className="text-xs text-muted">Passes are issued for events you have booked. {eligible.length ? 'Get one above.' : 'Book an event, then come back here for its QR pass.'}</p>}
@@ -137,7 +137,7 @@ export default function TicketWallet({ user }) {
             )}
 
             {/* Passes Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {filteredTickets.map(ticket => (
                     <div
                         key={ticket._id}

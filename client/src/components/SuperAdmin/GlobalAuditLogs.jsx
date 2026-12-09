@@ -17,7 +17,7 @@ const GlobalAuditLogs = ({ logs = [] }) => {
     );
 
     return (
-        <div className="glass p-8 rounded-3xl border-border space-y-6">
+        <div className="glass p-6 rounded-3xl border-border space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                     <h3 className="text-xl font-bold text-fg flex items-center gap-2">
@@ -45,7 +45,7 @@ const GlobalAuditLogs = ({ logs = [] }) => {
             </div>
 
             {filtered.length === 0 ? (
-                <div className="p-12 text-center rounded-3xl border border-dashed border-border text-muted">
+                <div className="p-8 text-center rounded-3xl border border-dashed border-border text-muted">
                     <Database size={40} className="mx-auto mb-3 opacity-40" />
                     <p className="text-sm font-bold text-fg">
                         {logs.length === 0 ? 'No audit entries yet' : 'Nothing at this severity'}

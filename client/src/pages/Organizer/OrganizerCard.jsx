@@ -21,7 +21,7 @@ export default function OrganizerCard() {
 
     if (error) {
         return (
-            <div className="min-h-screen bg-bg flex items-center justify-center p-6">
+            <div className="min-h-screen bg-bg flex items-center justify-center px-4 md:px-6 py-6">
                 <div className="text-center space-y-3">
                     <p className="text-sm text-fg font-bold">{error}</p>
                     <button onClick={() => navigate(-1)} className="text-sm font-bold text-brand">Go back</button>
@@ -29,7 +29,7 @@ export default function OrganizerCard() {
             </div>
         );
     }
-    if (!data) return <div className="min-h-screen bg-bg max-w-6xl mx-auto p-6"><div className="h-56 rounded-3xl bg-surface-2 animate-pulse" /></div>;
+    if (!data) return <div className="min-h-screen bg-bg max-w-6xl mx-auto px-4 md:px-6 py-6"><div className="h-56 rounded-3xl bg-surface-2 animate-pulse" /></div>;
     const { user, stats, reviews } = data;
 
     return (

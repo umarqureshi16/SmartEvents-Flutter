@@ -5,11 +5,11 @@ import ThemeToggle from '../components/ThemeToggle';
 
 const NotFound = () => {
     return (
-        <div className="min-h-screen bg-background text-foreground flex flex-col items-center justify-center p-6 selection:bg-indigo-500/30">
+        <div className="min-h-screen bg-background text-foreground flex flex-col items-center justify-center px-4 md:px-6 py-6 selection:bg-indigo-500/30">
             <div className="absolute top-6 right-6">
                 <ThemeToggle />
             </div>
-            <div className="max-w-md w-full glass p-10 rounded-[3rem] border-border text-center space-y-6 relative overflow-hidden">
+            <div className="max-w-md w-full glass p-8 rounded-3xl border-border text-center space-y-6 relative overflow-hidden">
                 <div className="absolute top-0 right-0 w-32 h-32 bg-rose-500/10 blur-3xl -mr-16 -mt-16" />
                 <div className="w-20 h-20 bg-fg/5 rounded-3xl flex items-center justify-center mx-auto mb-4 border border-border shadow-xl">
                     <ShieldAlert size={40} className="text-rose-500" />
