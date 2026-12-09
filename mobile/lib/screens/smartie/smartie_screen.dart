@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/api_client.dart';
 import '../../core/firebase_service.dart';
+import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../state/app_state.dart';
 
@@ -31,9 +32,10 @@ class _SmartieScreenState extends State<SmartieScreen> {
   final _scroll = ScrollController();
   bool _thinking = false;
 
+  // Amounts in the person's own currency: Smartie reads typed amounts that way.
   List<String> get _starters => context.read<AppState>().user?.isVendor == true
-      ? ['Show my open offers', 'How is my trust score calculated?', 'Create a maroon and gold nikah stage design for 800']
-      : ['I have 1500 for my nikah in Lahore', 'What are my bookings?', 'Find photographers under 1000'];
+      ? ['Show my open offers', 'How is my trust score calculated?', 'Create a maroon and gold nikah stage design for ${money(800)}']
+      : ['I have ${money(1500)} for my nikah in Lahore', 'What are my bookings?', 'Find photographers under ${money(1000)}'];
 
   void _toBottom() => WidgetsBinding.instance.addPostFrameCallback((_) {
         if (_scroll.hasClients) _scroll.animateTo(_scroll.position.maxScrollExtent, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);

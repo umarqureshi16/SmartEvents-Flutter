@@ -239,6 +239,12 @@ class _OfferSheetState extends State<OfferSheet> {
     }
   }
 
+  // A day of grace covers time zones; the server makes the same check.
+  bool get _past {
+    final d = widget.event.date;
+    return d != null && d.isBefore(DateTime.now().subtract(const Duration(days: 1)));
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
@@ -285,9 +291,15 @@ class _OfferSheetState extends State<OfferSheet> {
           maxLength: 500,
           decoration: const InputDecoration(labelText: 'Message to the vendor (optional)', hintText: 'Date, guest count, what you need…'),
         ),
+        if (_past && _planId == null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text("This event's date has passed. Choose one of your own events above to make an offer.",
+                style: TextStyle(color: p.warning, fontWeight: FontWeight.w600)),
+          ),
         const SizedBox(height: 8),
         FilledButton.icon(
-          onPressed: _busy ? null : _send,
+          onPressed: _busy || (_past && _planId == null) ? null : _send,
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
           icon: const Icon(Icons.send_rounded),
           label: Text(_busy ? 'Sending…' : 'Send offer'),
