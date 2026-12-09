@@ -43,10 +43,10 @@ const EnterpriseAnalytics = ({ series = [], stats = {}, onExport }) => {
                 <MiniStat label="Avg. Deal Value" value={money(stats.averageDealValue)} />
             </div>
 
-            <div className="h-[300px] w-full pt-6">
+            <div className={`${hasData ? 'h-[300px]' : ''} w-full pt-6`}>
                 {!hasData ? (
-                    <div className="h-full flex flex-col items-center justify-center text-center rounded-2xl border border-dashed border-border gap-3">
-                        <BarChart3 size={40} className="text-muted" />
+                    <div className="flex flex-col items-center justify-center text-center rounded-2xl border border-dashed border-border gap-2 py-6 px-4">
+                        <BarChart3 size={28} className="text-muted" />
                         <div>
                             <p className="text-sm font-bold text-fg">No confirmed revenue yet</p>
                             <p className="text-xs text-muted mt-1">
