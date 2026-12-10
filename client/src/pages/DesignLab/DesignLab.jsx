@@ -93,6 +93,9 @@ export default function DesignLab() {
     const [space, setSpace] = useState(false);
     const [fontTick, setFontTick] = useState(0);
     const [uploading, setUploading] = useState(false);
+    // Set when the board cannot be opened (not yours, missing, or offline):
+    // show that instead of an empty editor whose work could never be saved.
+    const [loadError, setLoadError] = useState('');
     const history = useRef({ past: [], future: [] });
     const clipboard = useRef(null);
     const loaded = useRef(false);
@@ -116,9 +119,7 @@ export default function DesignLab() {
             setDoc(start);
             loaded.current = true;
         }).catch((err) => {
-            toast.error(err.response?.data?.message || 'Could not open this board.');
-            docRef.current = EMPTY;
-            setDoc(EMPTY);
+            setLoadError(err.response?.data?.message || (err.response ? 'Could not open this board.' : 'Cannot reach the server. Check your connection and try again.'));
         });
     }, [kind, id]);
 
@@ -598,6 +599,16 @@ export default function DesignLab() {
     };
 
     const credits = useMemo(() => [...new Set(layers.filter((l) => l.type === 'image' && l.credit).map((l) => l.credit))], [layers]);
+
+    if (loadError) {
+        return (
+            <div className="min-h-screen bg-bg text-fg pt-24 flex flex-col items-center justify-center gap-3 px-4">
+                <h1 className="text-2xl font-bold">Design board not available</h1>
+                <p className="text-muted text-sm max-w-sm text-center">{loadError}</p>
+                <button type="button" onClick={() => navigate(-1)} className="text-brand font-bold hover:underline">Go back</button>
+            </div>
+        );
+    }
 
     if (!doc) {
         return <div className="min-h-screen bg-bg pt-24 grid place-items-center text-muted"><Loader2 className="animate-spin" aria-hidden="true" /><span className="sr-only">Loading</span></div>;
