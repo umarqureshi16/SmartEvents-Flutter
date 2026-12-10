@@ -6,6 +6,8 @@
 const User = require('../models/User');
 const Booking = require('../models/Booking');
 const VendorProfile = require('../models/VendorProfile');
+const { BadRequestError } = require('../utils/AppError');
+const BOOKING_STATUSES = ['pending', 'negotiating', 'confirmed', 'rejected', 'cancelled', 'completed', 'disputed', 'no_show'];
 
 const FEE_RATE = 0.025; // as advertised on the pricing page
 const BOOKED = ['confirmed', 'completed'];
@@ -73,7 +75,14 @@ async function overview() {
 /** Every booking on the platform, newest first, filterable by status and a name/title search. */
 async function listBookings({ status, q, page = 1, limit = 20 } = {}) {
     const filter = {};
-    if (status && status !== 'all') filter.status = status === 'open' ? { $in: ['pending', 'negotiating'] } : status;
+    if (status && status !== 'all') {
+        if (status === 'open') filter.status = { $in: ['pending', 'negotiating'] };
+        else {
+            const known = BOOKING_STATUSES.find((s) => s === status);
+            if (!known) throw new BadRequestError('Unknown booking status.');
+            filter.status = known;
+        }
+    }
     let list = await Booking.find(filter)
         .populate('customerId', 'name').populate('vendorId', 'name').populate('eventId', 'title').populate('serviceId', 'title')
         .sort({ createdAt: -1 }).limit(500).lean();

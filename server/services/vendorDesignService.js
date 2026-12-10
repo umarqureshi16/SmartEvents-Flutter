@@ -13,6 +13,7 @@ const { renderDecor, once, partsOf, toHd, HD } = require('./decorImage');
 const { cultureFor, normalise } = require('../config/regions');
 const DesignRender = require('../models/DesignRender');
 const { BadRequestError, ForbiddenError, NotFoundError } = require('../utils/AppError');
+const { asObjectId } = require('../utils/ids');
 
 const HEX = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
 const isUrl = (u) => typeof u === 'string' && /^https?:\/\/\S+$/i.test(u);
@@ -344,7 +345,7 @@ async function conceptImage(bookingId, conceptId, part = 0) {
     const key = n > 0 ? `concept:${conceptId}:${n}` : `concept:${conceptId}`;
     const stored = await DesignRender.findOne({ key }).lean();
     if (stored) return hd({ data: bytes(stored.data), mime: stored.mime }, (b) => DesignRender.updateOne({ key }, { $set: { data: b.data, mime: b.mime } }));
-    const booking = await Booking.findOne({ _id: bookingId, 'designConcepts._id': conceptId })
+    const booking = await Booking.findOne({ _id: asObjectId(bookingId), 'designConcepts._id': asObjectId(conceptId) })
         .select('designConcepts designBrief eventDetails eventId vendorId').populate('eventId', 'category').populate('vendorId', 'locale').lean();
     const concept = booking?.designConcepts?.find((c) => String(c._id) === String(conceptId));
     if (!concept) return null;
@@ -388,12 +389,20 @@ async function browse({ vendor, eventType, maxCost, limit = 30 } = {}) {
     if (vendor) {
         if (!mongoose.Types.ObjectId.isValid(vendor)) return [];
         const p = await VendorProfile.findOne({ $or: [{ _id: vendor }, { userId: vendor }] }).select('userId').lean();
-        filter.vendor = p ? p.userId : vendor;
+        filter.vendor = p ? asObjectId(p.userId) : asObjectId(vendor);
     }
-    if (eventType) filter.eventType = new RegExp(String(eventType).replace(/[.*+?^${}()|[\]\\]/g, ''), 'i');
+    // Letters, digits, spaces and a few joiners only: the term is matched as
+    // plain text, never as a pattern.
+    const term = String(eventType || '').replace(/[^\p{L}\p{N} &'-]/gu, '').trim().slice(0, 60);
+    if (term) filter.eventType = new RegExp(term, 'i');
     if (maxCost) filter.totalCost = { $lte: Number(maxCost) };
     const blocked = await User.find({ status: { $in: ['banned', 'restricted'] } }).distinct('_id');
-    if (blocked.length) filter.vendor = filter.vendor || { $nin: blocked };
+    if (blocked.length) {
+        // A banned or restricted vendor's designs stay hidden, also when that
+        // vendor is asked for by name.
+        if (!filter.vendor) filter.vendor = { $nin: blocked };
+        else if (blocked.some((b) => String(b) === String(filter.vendor))) return [];
+    }
     const designs = await VendorDesign.find(filter).sort({ totalCost: 1 }).limit(Math.min(Number(limit) || 30, 60)).lean();
     const profiles = new Map((await VendorProfile.find({ userId: { $in: designs.map((d) => d.vendor) } }).select('userId businessName category location').lean()).map((p) => [String(p.userId), p]));
     return designs.map((d) => ({ ...d, vendorProfile: profiles.get(String(d.vendor)) || null }));

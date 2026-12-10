@@ -20,6 +20,7 @@ const Booking = require('../models/Booking');
 const User = require('../models/User');
 const { normalise } = require('../config/regions');
 const { BadRequestError, ForbiddenError, NotFoundError } = require('../utils/AppError');
+const { asObjectId } = require('../utils/ids');
 
 // ------------------------------------------------------------------ search
 
@@ -287,7 +288,7 @@ async function savePreview(kind, id, userId, dataUrl) {
     if (data.length > 6 * 1024 * 1024) throw new BadRequestError('The picture is too large (max 6 MB).');
     await DesignBoard.updateOne({ key }, { $set: { 'preview.data': data, 'preview.mime': m[1], updatedBy: userId }, $setOnInsert: { key } }, { upsert: true });
     if (designId) {
-        await VendorDesign.updateOne({ _id: designId }, { $set: { 'render.data': data, 'render.mime': m[1], image: `/api/v1/designs/${designId}/image?v=${Date.now()}` } });
+        await VendorDesign.updateOne({ _id: asObjectId(designId) }, { $set: { 'render.data': data, 'render.mime': m[1], image: `/api/v1/designs/${designId}/image?v=${Date.now()}` } });
     }
     return { saved: true, designPicture: Boolean(designId) };
 }

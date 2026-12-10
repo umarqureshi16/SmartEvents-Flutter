@@ -94,7 +94,7 @@ async function create(organizerId, body) {
     const location = toPoint(body.location);
     const req = await LiveRequest.create({
         organizer: organizerId,
-        category: body.category,
+        category: String(body.category),
         eventType: body.eventType,
         date,
         guests: body.guests,
@@ -109,7 +109,7 @@ async function create(organizerId, body) {
     // Vendors of this kind whose base is within the organizer's distance and
     // who also travel that far.
     const near = await VendorProfile.find({
-        category: body.category,
+        category: String(body.category),
         geo: { $nearSphere: { $geometry: location, $maxDistance: body.radiusKm * 1000 } },
     }).select('userId geo serviceRadiusKm').limit(200).lean();
     const active = new Set((await User.find({ _id: { $in: near.map((v) => v.userId) }, status: 'active' }).select('_id').lean()).map((u) => String(u._id)));
@@ -219,7 +219,7 @@ async function nearby(vendorId) {
     if (!here || here.length !== 2) return { needsLocation: true, requests: [] };
     const reach = p.serviceRadiusKm || 25;
     const rows = await LiveRequest.aggregate([
-        { $geoNear: { near: { type: 'Point', coordinates: here }, distanceField: 'meters', maxDistance: MAX_KM * 1000, spherical: true, query: { category: p.category, status: 'open', expiresAt: { $gt: new Date() } } } },
+        { $geoNear: { near: { type: 'Point', coordinates: here }, distanceField: 'meters', maxDistance: MAX_KM * 1000, spherical: true, query: { category: String(p.category), status: 'open', expiresAt: { $gt: new Date() } } } },
         { $limit: 100 },
     ]);
     const visible = rows.filter((r) => r.meters / 1000 <= Math.min(r.radiusKm, reach) && String(r.organizer) !== String(vendorId));

@@ -12,6 +12,7 @@ const User = require('../models/User');
 const { complete } = require('./groqClient');
 const { eventDates } = require('../utils/eventDates');
 const { BadRequestError, NotFoundError } = require('../utils/AppError');
+const { asObjectId } = require('../utils/ids');
 
 const DAY = 86400000;
 
@@ -94,10 +95,11 @@ async function syncWithBookings(plan) {
 }
 
 async function createPlan(ownerId, input) {
+    ownerId = asObjectId(ownerId);
     let { title, eventType, date, location, budget, bookingId, quick } = input;
     let { endDate } = input;
     if (bookingId) {
-        if (!mongoose.Types.ObjectId.isValid(bookingId)) throw new BadRequestError('Invalid booking id.');
+        bookingId = asObjectId(bookingId, 'Invalid booking id.');
         const existing = await EventPlan.findOne({ owner: ownerId, sourceBooking: bookingId });
         if (existing) return getPlan(ownerId, existing._id);
         const booking = await Booking.findOne({ _id: bookingId, customerId: ownerId }).populate('eventId', 'title').lean();
@@ -134,7 +136,8 @@ async function listPlans(ownerId) {
 }
 
 async function getPlan(ownerId, planId) {
-    if (!mongoose.Types.ObjectId.isValid(planId)) throw new BadRequestError('Invalid plan id.');
+    ownerId = asObjectId(ownerId);
+    planId = asObjectId(planId, 'Invalid plan id.');
     const plan = await EventPlan.findOne({ _id: planId, owner: ownerId });
     if (!plan) throw new NotFoundError('Plan not found.');
     if (await syncWithBookings(plan)) await plan.save();
@@ -152,6 +155,8 @@ function findTask(plan, ref) {
 }
 
 async function setTaskStatus(ownerId, planId, taskRef, status) {
+    ownerId = asObjectId(ownerId);
+    planId = asObjectId(planId, 'Invalid plan id.');
     if (!['todo', 'done'].includes(status)) throw new BadRequestError('Status must be todo or done.');
     const plan = await EventPlan.findOne({ _id: planId, owner: ownerId });
     if (!plan) throw new NotFoundError('Plan not found.');
@@ -165,6 +170,8 @@ async function setTaskStatus(ownerId, planId, taskRef, status) {
 }
 
 async function addTask(ownerId, planId, { title, description, category, daysBefore }) {
+    ownerId = asObjectId(ownerId);
+    planId = asObjectId(planId, 'Invalid plan id.');
     const plan = await EventPlan.findOne({ _id: planId, owner: ownerId });
     if (!plan) throw new NotFoundError('Plan not found.');
     const [task] = normalise([{ title, description, category, daysBefore }], plan.date);
@@ -194,7 +201,8 @@ function redate(text, from, to) {
 }
 
 async function updatePlan(ownerId, planId, input = {}) {
-    if (!mongoose.Types.ObjectId.isValid(planId)) throw new BadRequestError('Invalid plan id.');
+    ownerId = asObjectId(ownerId);
+    planId = asObjectId(planId, 'Invalid plan id.');
     const plan = await EventPlan.findOne({ _id: planId, owner: ownerId });
     if (!plan) throw new NotFoundError('Plan not found.');
     if (input.title !== undefined) {
@@ -231,6 +239,8 @@ async function updatePlan(ownerId, planId, input = {}) {
 }
 
 async function deletePlan(ownerId, planId) {
+    ownerId = asObjectId(ownerId);
+    planId = asObjectId(planId, 'Invalid plan id.');
     const res = await EventPlan.deleteOne({ _id: planId, owner: ownerId });
     if (!res.deletedCount) throw new NotFoundError('Plan not found.');
     await Booking.updateMany({ customerId: ownerId, planId }, { $unset: { planId: 1 } });
@@ -278,7 +288,7 @@ async function bookPackage(ownerId, { serviceId, planId, offerPrice, message }) 
     if (!service) throw new NotFoundError('Package not found.');
     const profile = await VendorProfile.findById(service.vendorId).select('userId location category').lean();
     if (!profile) throw new NotFoundError('Vendor not found.');
-    const plan = planId ? await EventPlan.findOne({ _id: planId, owner: ownerId }).lean() : null;
+    const plan = planId ? await EventPlan.findOne({ _id: asObjectId(planId, 'Invalid plan id.'), owner: asObjectId(ownerId) }).lean() : null;
     const eventDetails = {
         eventType: plan?.eventType || service.eventType || 'Event',
         date: plan?.date || new Date(Date.now() + 30 * DAY),

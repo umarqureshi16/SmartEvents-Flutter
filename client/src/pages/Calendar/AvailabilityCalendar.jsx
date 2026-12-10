@@ -33,8 +33,14 @@ export default function AvailabilityCalendar() {
                 if (!['confirmed', 'completed'].includes(bk.status) || !bk.eventDetails?.date) continue;
                 const start = new Date(bk.eventDetails.date);
                 const end = new Date(bk.eventDetails.endDate || bk.eventDetails.date);
-                for (let d = new Date(start.getFullYear(), start.getMonth(), start.getDate()); d <= end; d.setDate(d.getDate() + 1)) {
-                    (map[d.toDateString()] ||= []).push(bk.eventId?.title || bk.serviceId?.title || bk.eventDetails.eventType || 'Booking');
+                const first = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+                const last = new Date(end.getFullYear(), end.getMonth(), end.getDate());
+                // Every day the booking covers, at most a year.
+                const days = Math.min(366, Math.round((last - first) / 86400000) + 1);
+                const label = bk.eventId?.title || bk.serviceId?.title || bk.eventDetails.eventType || 'Booking';
+                for (let i = 0; i < days; i += 1) {
+                    const day = new Date(first.getFullYear(), first.getMonth(), first.getDate() + i);
+                    (map[day.toDateString()] ||= []).push(label);
                 }
             }
             setBooked(map);

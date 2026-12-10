@@ -177,7 +177,7 @@ async function announce(actor, { title, message, audience = 'all' } = {}) {
 
     const filter = { status: { $ne: 'banned' } };
     if (audience === 'admin') filter.role = { $in: ['admin', 'superadmin'] };
-    else if (audience !== 'all') filter.role = audience;
+    else if (audience !== 'all') filter.role = { customer: 'customer', provider: 'provider' }[audience];
     const ids = await User.find(filter).distinct('_id');
 
     const a = await Announcement.create({ title: t, message: m, audience, sentBy: actor.id, recipients: ids.length });

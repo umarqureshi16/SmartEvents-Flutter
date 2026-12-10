@@ -8,6 +8,7 @@
  * Without either, every call here does nothing, so the server works as before.
  */
 const User = require('../models/User');
+const { asObjectId } = require('../utils/ids');
 
 let messaging;
 let tried = false;
@@ -70,7 +71,7 @@ async function sendToUser(userId, { title, body, data = {} }) {
     const dead = res.responses
         .map((r, i) => (!r.success && /registration-token-not-registered|invalid-registration-token|invalid-argument/.test(r.error?.code || '') ? tokens[i] : null))
         .filter(Boolean);
-    if (dead.length) await User.updateOne({ _id: userId }, { $pull: { pushTokens: { token: { $in: dead } } } });
+    if (dead.length) await User.updateOne({ _id: asObjectId(userId) }, { $pull: { pushTokens: { token: { $in: dead } } } });
 }
 
 module.exports = { registerToken, removeToken, sendToUser, isEnabled: () => Boolean(getMessaging()) };

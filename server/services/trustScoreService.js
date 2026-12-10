@@ -2,6 +2,7 @@ const User = require('../models/User');
 const Booking = require('../models/Booking');
 const Review = require('../models/Review');
 const Event = require('../models/Event');
+const { asObjectId } = require('../utils/ids');
 
 // How much each signal counts. A signal the vendor has no data for yet is left
 // out and the others are scaled up, so the score always rests on real
@@ -25,7 +26,8 @@ const PENALTY_NO_SHOW = 5;
  * A vendor with no reviews and no concluded bookings has no score yet
  * (score: null, shown as "New"): there is nothing to judge.
  */
-async function computeTrust(vendorId) {
+async function computeTrust(vendorRef) {
+    const vendorId = asObjectId(vendorRef, 'Invalid vendor id.');
     const [completed, cancelled, noShows, lostDisputes, eventIds] = await Promise.all([
         Booking.countDocuments({ vendorId, status: 'completed' }),
         Booking.countDocuments({ vendorId, status: 'cancelled', cancelledBy: vendorId }),

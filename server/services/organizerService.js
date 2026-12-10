@@ -11,6 +11,7 @@ const Ticket = require('../models/Ticket');
 const EventPlan = require('../models/EventPlan');
 const VendorProfile = require('../models/VendorProfile');
 const { BadRequestError, ForbiddenError, NotFoundError } = require('../utils/AppError');
+const { asObjectId } = require('../utils/ids');
 
 const ACTIVE = ['pending', 'negotiating'];
 const BOOKED = ['confirmed', 'completed'];
@@ -27,10 +28,11 @@ const updateSchema = z.object({
 
 const titleOf = (b) => b.eventId?.title || (b.serviceId?.title ? `${b.serviceId.title} package` : b.eventDetails?.eventType) || 'Booking';
 
-async function counts(uid) {
+async function counts(userRef) {
+    const uid = asObjectId(userRef);
     const [byStatus, reviews, tickets, plans, user] = await Promise.all([
         Booking.aggregate([
-            { $match: { customerId: new mongoose.Types.ObjectId(String(uid)) } },
+            { $match: { customerId: uid } },
             { $group: { _id: '$status', n: { $sum: 1 }, spent: { $sum: '$offerPrice' } } },
         ]),
         Review.find({ user: uid }).select('rating').lean(),
@@ -119,12 +121,13 @@ async function updateMyProfile(uid, body) {
  */
 async function organizerCard(viewer, organizerId) {
     if (!mongoose.Types.ObjectId.isValid(organizerId)) throw new NotFoundError('Organizer not found.');
+    organizerId = asObjectId(organizerId);
     const user = await User.findOne({ _id: organizerId, role: 'customer' }).select('name profile createdAt').lean();
     if (!user) throw new NotFoundError('Organizer not found.');
     const isSelf = String(viewer.id) === String(organizerId);
     const isAdmin = ['admin', 'superadmin'].includes(viewer.role);
     if (!isSelf && !isAdmin) {
-        const related = viewer.role === 'provider' && await Booking.exists({ customerId: organizerId, vendorId: viewer.id });
+        const related = viewer.role === 'provider' && await Booking.exists({ customerId: organizerId, vendorId: asObjectId(viewer.id) });
         if (!related) throw new ForbiddenError('You can see an organizer once they have sent you an offer.');
     }
     const stats = await counts(organizerId);

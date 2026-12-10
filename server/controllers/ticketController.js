@@ -3,6 +3,7 @@ const QRCode = require('qrcode');
 const Ticket = require('../models/Ticket');
 const Event = require('../models/Event');
 const notificationService = require('../services/notificationService');
+const { asObjectId } = require('../utils/ids');
 
 /**
  * Renders the scannable pass as a data URI.
@@ -27,10 +28,12 @@ async function renderQr(ticket) {
 
 exports.purchaseTicket = async (req, res) => {
     try {
-        const { eventId } = req.body;
         // Only known labels are accepted; the amount is never taken from the client.
         const ticketType = ['General', 'VIP'].includes(req.body.ticketType) ? req.body.ticketType : 'General';
-        if (!isValidObjectId(eventId)) return res.status(400).json({ success: false, message: 'Choose an event to get a pass for.' });
+        if (!isValidObjectId(req.body.eventId) || !/^[a-f0-9]{24}$/i.test(String(req.body.eventId))) {
+            return res.status(400).json({ success: false, message: 'Choose an event to get a pass for.' });
+        }
+        const eventId = asObjectId(req.body.eventId);
         const event = await Event.findById(eventId);
 
         if (!event) {
@@ -49,7 +52,7 @@ exports.purchaseTicket = async (req, res) => {
         if (event.capacity && sold >= event.capacity) {
             return res.status(409).json({ success: false, message: 'Sorry, this event is sold out.' });
         }
-        const mine = await Ticket.countDocuments({ event: eventId, attendee: req.user.id, status: { $in: ['active', 'checked_in'] } });
+        const mine = await Ticket.countDocuments({ event: eventId, attendee: asObjectId(req.user.id), status: { $in: ['active', 'checked_in'] } });
         if (mine >= 10) {
             return res.status(409).json({ success: false, message: 'You have reached the limit of 10 passes for this event.' });
         }
