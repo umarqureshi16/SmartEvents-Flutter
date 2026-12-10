@@ -30,10 +30,8 @@ exports.purchaseTicket = async (req, res) => {
     try {
         // Only known labels are accepted; the amount is never taken from the client.
         const ticketType = ['General', 'VIP'].includes(req.body.ticketType) ? req.body.ticketType : 'General';
-        if (!isValidObjectId(req.body.eventId) || !/^[a-f0-9]{24}$/i.test(String(req.body.eventId))) {
-            return res.status(400).json({ success: false, message: 'Choose an event to get a pass for.' });
-        }
-        const eventId = asObjectId(req.body.eventId);
+        if (!/^[a-f0-9]{24}$/i.test(String(req.body.eventId))) return res.status(400).json({ success: false, message: 'Choose an event to get a pass for.' });
+        const eventId = asObjectId(String(req.body.eventId));
         const event = await Event.findById(eventId);
 
         if (!event) {
