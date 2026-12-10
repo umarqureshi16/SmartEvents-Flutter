@@ -98,11 +98,11 @@ async function createPlan(ownerId, input) {
     ownerId = asObjectId(ownerId);
     let { title, eventType, date, location, budget, bookingId, quick } = input;
     let { endDate } = input;
-    if (bookingId) {
-        bookingId = asObjectId(bookingId, 'Invalid booking id.');
-        const existing = await EventPlan.findOne({ owner: ownerId, sourceBooking: bookingId });
+    const bookingRef = bookingId ? asObjectId(bookingId, 'Invalid booking id.') : null;
+    if (bookingRef) {
+        const existing = await EventPlan.findOne({ owner: ownerId, sourceBooking: bookingRef });
         if (existing) return getPlan(ownerId, existing._id);
-        const booking = await Booking.findOne({ _id: bookingId, customerId: ownerId }).populate('eventId', 'title').lean();
+        const booking = await Booking.findOne({ _id: bookingRef, customerId: ownerId }).populate('eventId', 'title').lean();
         if (!booking) throw new NotFoundError('Booking not found.');
         title = title || booking.eventId?.title || booking.eventDetails?.eventType;
         eventType = eventType || booking.eventDetails?.eventType;
@@ -123,9 +123,9 @@ async function createPlan(ownerId, input) {
     if (tasks.length < 3) tasks = normalise(templateTasks(eventType), date);
 
     const plan = await EventPlan.create({
-        owner: ownerId, title, eventType, date, endDate, location: location || '', budget, sourceBooking: bookingId || undefined, tasks,
+        owner: ownerId, title, eventType, date, endDate, location: location || '', budget, sourceBooking: bookingRef || undefined, tasks,
     });
-    if (bookingId) await Booking.updateOne({ _id: bookingId, customerId: ownerId }, { $set: { planId: plan._id } });
+    if (bookingRef) await Booking.updateOne({ _id: bookingRef, customerId: ownerId }, { $set: { planId: plan._id } });
     return getPlan(ownerId, plan._id);
 }
 

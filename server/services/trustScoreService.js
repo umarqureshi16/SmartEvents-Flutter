@@ -35,7 +35,7 @@ async function computeTrust(vendorRef) {
         Booking.countDocuments({ vendorId, disputeOutcome: 'refunded_customer' }),
         Event.find({ createdBy: vendorId }).distinct('_id'),
     ]);
-    const reviews = eventIds.length ? await Review.find({ event: { $in: eventIds } }).select('rating').lean() : [];
+    const reviews = eventIds.length ? await Review.find({ event: { $in: eventIds.map((e) => asObjectId(String(e))) } }).select('rating').lean() : [];
     const concluded = completed + cancelled + noShows;
     const avgRating = reviews.length ? reviews.reduce((t, r) => t + r.rating, 0) / reviews.length : 0;
 

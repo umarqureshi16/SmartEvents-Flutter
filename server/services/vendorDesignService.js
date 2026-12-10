@@ -387,14 +387,14 @@ const mine = (vendorId) => VendorDesign.find({ vendor: vendorId }).setOptions({ 
 async function browse({ vendor, eventType, maxCost, limit = 30 } = {}) {
     const filter = { published: true };
     if (vendor) {
-        if (!mongoose.Types.ObjectId.isValid(vendor)) return [];
-        const p = await VendorProfile.findOne({ $or: [{ _id: vendor }, { userId: vendor }] }).select('userId').lean();
-        filter.vendor = p ? asObjectId(p.userId) : asObjectId(vendor);
+        if (typeof vendor !== 'string' || !/^[a-f0-9]{24}$/i.test(vendor)) return [];
+        const vid = asObjectId(vendor);
+        const p = await VendorProfile.findOne({ $or: [{ _id: vid }, { userId: vid }] }).select('userId').lean();
+        filter.vendor = p ? asObjectId(String(p.userId)) : vid;
     }
-    // Letters, digits, spaces and a few joiners only: the term is matched as
-    // plain text, never as a pattern.
-    const term = String(eventType || '').replace(/[^\p{L}\p{N} &'-]/gu, '').trim().slice(0, 60);
-    if (term) filter.eventType = new RegExp(term, 'i');
+    // The event-type search is matched here as plain text, after the query,
+    // so the search words never become part of a database query.
+    const term = String(eventType || '').trim().toLowerCase().slice(0, 60);
     if (maxCost) filter.totalCost = { $lte: Number(maxCost) };
     const blocked = await User.find({ status: { $in: ['banned', 'restricted'] } }).distinct('_id');
     if (blocked.length) {
@@ -403,7 +403,9 @@ async function browse({ vendor, eventType, maxCost, limit = 30 } = {}) {
         if (!filter.vendor) filter.vendor = { $nin: blocked };
         else if (blocked.some((b) => String(b) === String(filter.vendor))) return [];
     }
-    const designs = await VendorDesign.find(filter).sort({ totalCost: 1 }).limit(Math.min(Number(limit) || 30, 60)).lean();
+    const max = Math.min(Number(limit) || 30, 60);
+    let designs = await VendorDesign.find(filter).sort({ totalCost: 1 }).limit(term ? 500 : max).lean();
+    if (term) designs = designs.filter((d) => String(d.eventType || '').toLowerCase().includes(term)).slice(0, max);
     const profiles = new Map((await VendorProfile.find({ userId: { $in: designs.map((d) => d.vendor) } }).select('userId businessName category location').lean()).map((p) => [String(p.userId), p]));
     return designs.map((d) => ({ ...d, vendorProfile: profiles.get(String(d.vendor)) || null }));
 }
