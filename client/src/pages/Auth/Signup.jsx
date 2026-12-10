@@ -126,7 +126,7 @@ function Signup({ onLoginSuccess }) {
                         </div>
 
                         <div className="space-y-2">
-                            <h2 className="text-2xl font-black tracking-tight text-fg">{autoVerified ? 'Account created' : 'Verify your email'}</h2>
+                            <h1 className="text-2xl font-black tracking-tight text-fg">{autoVerified ? 'Account created' : 'Verify your email'}</h1>
                             <p className="text-xs text-muted leading-relaxed">
                                 {autoVerified ? 'Your account is ready for' : "We've sent a verification link to"} <br />
                                 <span className="font-semibold text-fg text-sm">{registeredEmail}</span>
@@ -168,7 +168,7 @@ function Signup({ onLoginSuccess }) {
                     <div className="flex justify-center mb-2">
                         <EventManagerLogo tone="theme" />
                     </div>
-                    <h2 className="text-3xl font-black tracking-tight text-fg">Create your Smartie Account</h2>
+                    <h1 className="text-3xl font-black tracking-tight text-fg">Create your Smartie Account</h1>
                     <p className="text-xs text-muted font-medium">Join the reverse event bidding & ticketing platform</p>
                 </div>
 

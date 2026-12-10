@@ -42,6 +42,19 @@ const placeSchema = z.object({
     lng: z.coerce.number().min(-180, 'Choose a valid location').max(180, 'Choose a valid location'),
     label: z.string().trim().min(2, 'Name the area, e.g. DHA Lahore').max(120),
 });
+// A vendor's service package (prices in USD base, like every other price).
+const serviceFields = {
+    title: z.string().trim().min(3, 'Title must be at least 3 characters').max(100, 'Title can be at most 100 characters'),
+    category: z.enum(CATEGORIES, { message: 'Choose a valid vendor category' }).optional(),
+    price: z.coerce.number().positive('Price must be more than 0').max(100000000, 'That price is too high'),
+    description: z.string().trim().max(1000, 'Description can be at most 1000 characters').optional(),
+    eventType: z.string().trim().min(2, 'Choose the event type').max(60),
+    images: z.array(z.string().trim().url('Each image must be a web address')).max(10, 'At most 10 images').optional(),
+    isAvailable: z.boolean().optional(),
+};
+const serviceCreateSchema = z.object(serviceFields);
+const serviceUpdateSchema = z.object(serviceFields).partial();
+
 const liveRequestSchema = z.object({
     category: z.enum(CATEGORIES, { message: 'Choose what you need' }),
     eventType: z.string().trim().min(2, 'Event type must be at least 2 characters').max(60),
@@ -240,6 +253,8 @@ const googleAuthSchema = z.object({
 module.exports = {
     signupSchema,
     liveRequestSchema,
+    serviceCreateSchema,
+    serviceUpdateSchema,
     designKitSchema,
     liveOfferSchema,
     vendorLocationSchema,

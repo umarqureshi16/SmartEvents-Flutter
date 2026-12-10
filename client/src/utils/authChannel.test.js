@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { authChannel } from './authChannel';
+import { authChannel, sessionHint } from './authChannel';
 
 describe('authChannel', () => {
     it('delivers a sign-out to the other tabs', async () => {
@@ -22,5 +22,16 @@ describe('authChannel', () => {
         await new Promise((r) => setTimeout(r, 50));
         expect(fn).toHaveBeenCalledTimes(1);
         other.close();
+    });
+});
+
+describe('sessionHint', () => {
+    it('asks the server until this browser has been seen signed out', () => {
+        localStorage.clear();
+        expect(sessionHint.maybeSignedIn()).toBe(true);   // first visit: check
+        sessionHint.set(false);
+        expect(sessionHint.maybeSignedIn()).toBe(false);  // known visitor: skip
+        sessionHint.set(true);
+        expect(sessionHint.maybeSignedIn()).toBe(true);   // signed in: check
     });
 });

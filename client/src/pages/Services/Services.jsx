@@ -48,8 +48,12 @@ function Services() {
 
     const handleAddService = async (e) => {
         e.preventDefault();
-        if (!newService.title || !newService.price) {
-            toast.error('Please enter service title and price');
+        if (newService.title.trim().length < 3) {
+            toast.error('Title must be at least 3 characters');
+            return;
+        }
+        if (!(Number(newService.price) > 0)) {
+            toast.error('Price must be more than 0');
             return;
         }
 
@@ -70,8 +74,7 @@ function Services() {
                 fetchServices();
             }
         } catch (err) {
-            console.error(err);
-            toast.error(err.response?.data?.message || 'Failed to add service.');
+            toast.error(err.response?.data?.errors?.[0]?.message || err.response?.data?.message || 'Failed to add service.');
         }
     };
 

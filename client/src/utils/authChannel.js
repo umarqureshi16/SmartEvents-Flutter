@@ -35,3 +35,17 @@ export const authChannel = {
         return () => window.removeEventListener('storage', onStorage);
     },
 };
+
+// Whether this browser was signed in when last seen. With no hint ('0'), the
+// app skips asking the server at start-up, so visitors who never signed in do
+// not send a request that can only be refused. The cookie stays the authority:
+// any hint other than '0' (including none yet) still asks the server.
+const HINT = 'smartevents-session';
+export const sessionHint = {
+    maybeSignedIn() {
+        try { return localStorage.getItem(HINT) !== '0'; } catch { return true; }
+    },
+    set(signedIn) {
+        try { localStorage.setItem(HINT, signedIn ? '1' : '0'); } catch { /* storage off: always ask */ }
+    },
+};

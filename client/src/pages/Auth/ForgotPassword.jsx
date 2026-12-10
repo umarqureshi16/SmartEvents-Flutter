@@ -63,9 +63,9 @@ const ForgotPassword = () => {
                             <KeyRound className="text-amber-400 group-hover:rotate-12 transition-transform" size={32} />
                         </div>
                         <div className="space-y-1">
-                            <h2 className="text-3xl font-black text-fg tracking-tighter uppercase italic">
+                            <h1 className="text-3xl font-black text-fg tracking-tighter uppercase italic">
                                 Access<span className="text-amber-500">_Recovery</span>
-                            </h2>
+                            </h1>
                             <p className="text-xs text-muted font-medium uppercase tracking-widest">Restore secure identity link</p>
                         </div>
                     </div>

@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const VendorProfile = require('../models/VendorProfile');
 const Service = require('../models/Service');
 const Booking = require('../models/Booking');
@@ -24,12 +25,26 @@ exports.updateProfile = async (req, res) => {
     }
 };
 
+// The package, only if it belongs to this vendor (null otherwise, or for a bad id).
+async function ownService(userId, serviceId) {
+    if (!mongoose.isValidObjectId(serviceId)) return null;
+    const profile = await VendorProfile.findOne({ userId }).select('_id');
+    if (!profile) return null;
+    return Service.findOne({ _id: serviceId, vendorId: profile._id });
+}
+
 exports.createService = async (req, res) => {
     try {
         if (req.user.role !== 'provider') return res.status(403).json({ message: 'Provider access required' });
         const profile = await VendorProfile.findOne({ userId: req.user.id });
         if (!profile) return res.status(400).json({ message: 'Please create a vendor profile first' });
-        const service = new Service({ ...req.body, vendorId: profile._id });
+        // Only the package's own fields; the owner always comes from the session.
+        const { title, category, price, description, eventType, images, isAvailable } = req.body;
+        const service = new Service({
+            title, category, price, eventType, images, isAvailable,
+            description: description || 'Full professional service.',
+            vendorId: profile._id,
+        });
         await service.save();
         res.status(201).json({ message: 'Service created', service });
     } catch (error) {
@@ -112,10 +127,12 @@ exports.unblockDate = async (req, res) => {
         if (req.user.role !== 'provider') return res.status(403).json({ message: 'Provider access required' });
         const { date } = req.body;
         if (!date) return res.status(400).json({ message: 'Date is required' });
+        const when = new Date(date);
+        if (Number.isNaN(when.getTime())) return res.status(400).json({ success: false, message: 'That is not a valid date.' });
 
         const profile = await VendorProfile.findOneAndUpdate(
             { userId: req.user.id },
-            { $pull: { blockedDates: new Date(date) } },
+            { $pull: { blockedDates: when } },
             { new: true }
         );
         res.json({ success: true, message: 'Date unblocked successfully', data: profile ? profile.blockedDates : [] });
@@ -139,8 +156,13 @@ exports.getServices = async (req, res) => {
 exports.updateService = async (req, res) => {
     try {
         if (req.user.role !== 'provider') return res.status(403).json({ message: 'Provider access required' });
-        const { id } = req.params;
-        const service = await Service.findByIdAndUpdate(id, req.body, { new: true });
+        // A vendor can only change their own packages.
+        const service = await ownService(req.user.id, req.params.id);
+        if (!service) return res.status(404).json({ success: false, message: 'Package not found.' });
+        const { title, category, price, description, eventType, images, isAvailable } = req.body;
+        Object.entries({ title, category, price, description, eventType, images, isAvailable })
+            .forEach(([k, v]) => { if (v !== undefined) service[k] = v; });
+        await service.save();
         res.json({ success: true, message: 'Service package updated successfully', service });
     } catch (error) {
         res.status(500).json({ success: false, message: 'Error updating service', error: error.message });
@@ -150,8 +172,9 @@ exports.updateService = async (req, res) => {
 exports.deleteService = async (req, res) => {
     try {
         if (req.user.role !== 'provider') return res.status(403).json({ message: 'Provider access required' });
-        const { id } = req.params;
-        await Service.findByIdAndDelete(id);
+        const service = await ownService(req.user.id, req.params.id);
+        if (!service) return res.status(404).json({ success: false, message: 'Package not found.' });
+        await service.deleteOne();
         res.json({ success: true, message: 'Service package deleted' });
     } catch (error) {
         res.status(500).json({ success: false, message: 'Error deleting service', error: error.message });

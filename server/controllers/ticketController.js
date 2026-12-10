@@ -1,3 +1,4 @@
+const { isValidObjectId } = require('mongoose');
 const QRCode = require('qrcode');
 const Ticket = require('../models/Ticket');
 const Event = require('../models/Event');
@@ -29,6 +30,7 @@ exports.purchaseTicket = async (req, res) => {
         const { eventId } = req.body;
         // Only known labels are accepted; the amount is never taken from the client.
         const ticketType = ['General', 'VIP'].includes(req.body.ticketType) ? req.body.ticketType : 'General';
+        if (!isValidObjectId(eventId)) return res.status(400).json({ success: false, message: 'Choose an event to get a pass for.' });
         const event = await Event.findById(eventId);
 
         if (!event) {
@@ -160,7 +162,7 @@ exports.scanCheckInTicket = async (req, res) => {
 // An attendee can cancel an unused pass; the seat goes back on sale.
 exports.cancelTicket = async (req, res) => {
     try {
-        const ticket = await Ticket.findById(req.params.id);
+        const ticket = isValidObjectId(req.params.id) ? await Ticket.findById(req.params.id) : null;
         if (!ticket) return res.status(404).json({ success: false, message: 'Ticket not found' });
         if (String(ticket.attendee) !== String(req.user.id)) {
             return res.status(403).json({ success: false, message: 'You can only cancel your own tickets.' });

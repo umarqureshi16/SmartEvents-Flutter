@@ -39,6 +39,7 @@ const NegotiationPage = () => {
     const confirm = useConfirm();
     const [booking, setBooking] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState('');
     const [counterPrice, setCounterPrice] = useState('');
     const [note, setNote] = useState('');
     const [editing, setEditing] = useState(false);
@@ -61,8 +62,10 @@ const NegotiationPage = () => {
                 setBooking(res.data.data);
                 setCounterPrice(fromBase(res.data.data.offerPrice || res.data.data.totalAmount));
             }
-        } catch {
-            toast.error('Could not load this negotiation.');
+        } catch (err) {
+            const msg = err.response?.data?.message || 'Could not load this negotiation.';
+            setLoadError(msg);
+            toast.error(msg, { id: 'negotiation-load' });
         } finally {
             setLoading(false);
         }
@@ -183,7 +186,8 @@ const NegotiationPage = () => {
 
     if (!booking) return (
         <div className="min-h-screen flex flex-col items-center justify-center bg-ink text-fg gap-3">
-            <h2 className="text-2xl font-bold">Booking not found</h2>
+            <h1 className="text-2xl font-bold">Booking not available</h1>
+            {loadError && <p className="text-muted text-sm max-w-sm text-center px-4">{loadError}</p>}
             <button onClick={() => navigate(-1)} className="text-brand font-bold hover:underline">Go back</button>
         </div>
     );

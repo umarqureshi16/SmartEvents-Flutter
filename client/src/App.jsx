@@ -70,7 +70,7 @@ import { useSelector, useDispatch } from 'react-redux';
 import { setCredentials, logout, authResolved } from './store/slices/authSlice';
 import axios from './api/axios';
 import { store } from './store';
-import { authChannel } from './utils/authChannel';
+import { authChannel, sessionHint } from './utils/authChannel';
 import { loadRates, setMoneyLocale, useMoney } from './utils/money';
 import ErrorBoundary from './components/ErrorBoundary';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -104,11 +104,14 @@ function App() {
 
     // The cookie, not JavaScript, says whether we are signed in: ask the server.
     const checkAuth = async () => {
-      try {
-        const res = await axios.get('/auth/me');
-        if (res.data.success) dispatch(setCredentials({ user: res.data.user }));
-      } catch {
-        // Not signed in (or the session expired): stay on the public pages.
+      // A visitor this browser has seen signed out has no session to check.
+      if (sessionHint.maybeSignedIn()) {
+        try {
+          const res = await axios.get('/auth/me');
+          if (res.data.success) dispatch(setCredentials({ user: res.data.user }));
+        } catch {
+          // Not signed in (or the session expired): stay on the public pages.
+        }
       }
       dispatch(authResolved());
       setLoading(false);
@@ -116,6 +119,11 @@ function App() {
 
     checkAuth();
   }, [dispatch]);
+
+  // Remember, for the next visit, whether this browser is signed in.
+  useEffect(() => {
+    if (!loading) sessionHint.set(!!user);
+  }, [user, loading]);
 
   const handleLogout = async () => {
     try {
@@ -200,8 +208,8 @@ function App() {
                     <Route path="/" element={user ? <Dashboard user={user} /> : <Home user={user} />} />
                     <Route path="/home" element={<Home user={user} />} />
                     <Route path="/inspiration" element={<Inspiration />} />
-                    <Route path="/login" element={<Login onLoginSuccess={(u) => { dispatch(setCredentials({ user: u })); authChannel.post('login'); }} />} />
-                    <Route path="/signup" element={<Signup onLoginSuccess={(u) => { dispatch(setCredentials({ user: u })); authChannel.post('login'); }} />} />
+                    <Route path="/login" element={<Login onLoginSuccess={(u) => { dispatch(setCredentials({ user: u })); sessionHint.set(true); authChannel.post('login'); }} />} />
+                    <Route path="/signup" element={<Signup onLoginSuccess={(u) => { dispatch(setCredentials({ user: u })); sessionHint.set(true); authChannel.post('login'); }} />} />
                     <Route path="/forgot-password" element={<ForgotPassword />} />
                     <Route path="/reset-password/:token" element={<ResetPassword />} />
                     <Route path="/verify-email" element={<VerifyEmail />} />
@@ -238,16 +246,20 @@ function App() {
                       <Route path="/live-requests" element={['customer', 'provider'].includes(user?.role) ? <LiveRequests /> : <Navigate to="/dashboard" replace />} />
                     </Route>
 
-                    {/* ---------- Providers (and admins, for support) ---------- */}
-                    <Route element={<ProtectedRoute roles={['provider', 'admin', 'superadmin']} />}>
-                      <Route path="/revenue" element={<Revenue user={user} />} />
+                    {/* ---------- A vendor's own business (their packages, calendar, profile) ---------- */}
+                    <Route element={<ProtectedRoute roles={['provider']} />}>
                       <Route path="/services" element={<Services user={user} />} />
-                      <Route path="/leads" element={<Leads user={user} />} />
                       <Route path="/calendar" element={<AvailabilityCalendar />} />
                       <Route path="/portfolio" element={<ProfileManager />} />
                       <Route path="/my-profile" element={<ProfileManager />} />
                       <Route path="/design-studio" element={<VendorDesignStudio />} />
                       <Route path="/reviews" element={<ProviderReviews />} />
+                    </Route>
+
+                    {/* ---------- Providers (and admins, for support) ---------- */}
+                    <Route element={<ProtectedRoute roles={['provider', 'admin', 'superadmin']} />}>
+                      <Route path="/revenue" element={<Revenue user={user} />} />
+                      <Route path="/leads" element={<Leads user={user} />} />
                       <Route path="/my-events" element={<ManageEvents />} />
                       <Route path="/staff/scanner" element={<StaffScanner user={user} />} />
                     </Route>

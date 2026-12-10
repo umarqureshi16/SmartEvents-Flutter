@@ -70,9 +70,9 @@ const ResetPassword = () => {
                             <ShieldCheck className="text-white" size={32} />
                         </div>
                         <div className="space-y-1">
-                            <h2 className="text-3xl font-black text-fg tracking-tighter uppercase italic">
+                            <h1 className="text-3xl font-black text-fg tracking-tighter uppercase italic">
                                 Reset<span className="text-indigo-500">_Secure</span>
-                            </h2>
+                            </h1>
                             <p className="text-xs text-muted font-medium uppercase tracking-widest">Update enterprise credentials</p>
                         </div>
                     </div>

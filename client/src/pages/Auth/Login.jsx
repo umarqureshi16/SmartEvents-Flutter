@@ -178,7 +178,7 @@ function Login({ onLoginSuccess }) {
                     <div className="flex justify-center mb-2">
                         <EventManagerLogo tone="theme" />
                     </div>
-                    <h2 className="text-3xl font-black tracking-tight text-fg">Sign in to Smartie</h2>
+                    <h1 className="text-3xl font-black tracking-tight text-fg">Sign in to Smartie</h1>
                     <p className="text-xs text-muted font-medium">Access your reverse bids, events, and payment escrow dashboard</p>
                 </div>
 

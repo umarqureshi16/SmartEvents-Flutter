@@ -111,7 +111,7 @@ const VerifyEmail = () => {
                     {status === 'verifying' && (
                         <div className="space-y-4 py-8">
                             <Loader2 className="w-14 h-14 text-brand animate-spin mx-auto text-success" />
-                            <h2 className="text-2xl font-bold tracking-tight text-fg">Verifying your email...</h2>
+                            <h1 className="text-2xl font-bold tracking-tight text-fg">Verifying your email...</h1>
                             <p className="text-sm text-muted">Please hold on while we validate your credentials.</p>
                         </div>
                     )}
@@ -122,7 +122,7 @@ const VerifyEmail = () => {
                                 <CheckCircle2 className="w-8 h-8" />
                             </div>
                             <div>
-                                <h2 className="text-2xl font-extrabold text-fg tracking-tight">Email Verified!</h2>
+                                <h1 className="text-2xl font-extrabold text-fg tracking-tight">Email Verified!</h1>
                                 <p className="text-sm text-muted mt-2">{message}</p>
                             </div>
                             <p className="text-xs text-muted font-mono">
@@ -143,7 +143,7 @@ const VerifyEmail = () => {
                                 <XCircle className="w-8 h-8" />
                             </div>
                             <div>
-                                <h2 className="text-2xl font-extrabold text-fg tracking-tight">Verification Failed</h2>
+                                <h1 className="text-2xl font-extrabold text-fg tracking-tight">Verification Failed</h1>
                                 <p className="text-sm text-rose-300 mt-2">{message}</p>
                             </div>
 

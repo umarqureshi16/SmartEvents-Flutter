@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Ticket as TicketIcon, QrCode, Calendar, MapPin, Download, Search, ShieldCheck, X, Sparkles } from 'lucide-react';
 import axios from '../../api/axios';
@@ -14,12 +14,16 @@ export default function TicketWallet({ user }) {
     const [eligible, setEligible] = useState([]); // confirmed event bookings without a pass yet
     const [issuing, setIssuing] = useState(null);
 
-    const fetchTickets = async () => {
+    const role = user?.role;
+    const fetchTickets = useCallback(async () => {
         setLoading(true);
         try {
             const [res, bk] = await Promise.all([
                 axios.get('/tickets/my'),
-                axios.get('/bookings/my').catch(() => ({ data: { data: [] } })),
+                // Only organizers have event bookings to turn into passes.
+                role === 'customer'
+                    ? axios.get('/bookings/my').catch(() => ({ data: { data: [] } }))
+                    : Promise.resolve({ data: { data: [] } }),
             ]);
             const have = new Set((res.data.data || res.data.tickets || []).filter((t) => ['active', 'checked_in'].includes(t.status)).map((t) => String(t.event?._id || t.event)));
             setEligible((bk.data.data || []).filter((b) => ['confirmed', 'completed'].includes(b.status) && b.eventId?._id && !have.has(String(b.eventId._id)))
@@ -33,11 +37,11 @@ export default function TicketWallet({ user }) {
         } finally {
             setLoading(false);
         }
-    };
+    }, [role]);
 
     useEffect(() => {
         fetchTickets();
-    }, []);
+    }, [fetchTickets]);
 
     const cancelTicket = async (ticket) => {
         if (!(await confirm({ title: 'Cancel this pass?', message: 'It will no longer be valid for entry.', confirmLabel: 'Cancel pass', cancelLabel: 'Keep it', tone: 'danger' }))) return;
