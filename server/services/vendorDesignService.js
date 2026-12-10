@@ -395,7 +395,9 @@ async function browse({ vendor, eventType, maxCost, limit = 30 } = {}) {
     // The event-type search is matched here as plain text, after the query,
     // so the search words never become part of a database query.
     const term = String(eventType || '').trim().toLowerCase().slice(0, 60);
-    if (maxCost) filter.totalCost = { $lte: Number(maxCost) };
+    // The budget ceiling is applied the same way, after the query.
+    const ceiling = maxCost ? Number.parseFloat(String(maxCost)) : Number.NaN;
+    const narrowed = Boolean(term) || Number.isFinite(ceiling);
     const blocked = await User.find({ status: { $in: ['banned', 'restricted'] } }).distinct('_id');
     if (blocked.length) {
         // A banned or restricted vendor's designs stay hidden, also when that
@@ -404,8 +406,13 @@ async function browse({ vendor, eventType, maxCost, limit = 30 } = {}) {
         else if (blocked.some((b) => String(b) === String(filter.vendor))) return [];
     }
     const max = Math.min(Number(limit) || 30, 60);
-    let designs = await VendorDesign.find(filter).sort({ totalCost: 1 }).limit(term ? 500 : max).lean();
-    if (term) designs = designs.filter((d) => String(d.eventType || '').toLowerCase().includes(term)).slice(0, max);
+    let designs = await VendorDesign.find(filter).sort({ totalCost: 1 }).limit(narrowed ? 500 : max).lean();
+    if (narrowed) {
+        designs = designs
+            .filter((d) => !term || String(d.eventType || '').toLowerCase().includes(term))
+            .filter((d) => !Number.isFinite(ceiling) || d.totalCost <= ceiling)
+            .slice(0, max);
+    }
     const profiles = new Map((await VendorProfile.find({ userId: { $in: designs.map((d) => d.vendor) } }).select('userId businessName category location').lean()).map((p) => [String(p.userId), p]));
     return designs.map((d) => ({ ...d, vendorProfile: profiles.get(String(d.vendor)) || null }));
 }

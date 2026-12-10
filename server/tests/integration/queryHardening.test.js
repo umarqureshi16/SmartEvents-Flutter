@@ -60,4 +60,13 @@ describe('design browsing', () => {
         const odd = await api().get('/api/v1/designs?eventType=' + encodeURIComponent('(a+)+$'));
         expect(odd.status).toBe(200);
     });
+
+    test('the budget ceiling keeps only designs at or under it', async () => {
+        const v = await makeUser('provider');
+        await VendorDesign.create({ vendor: v.id, title: 'Small', totalCost: 200, elements: [{ item: 'A', cost: 200 }], published: true });
+        await VendorDesign.create({ vendor: v.id, title: 'Large', totalCost: 900, elements: [{ item: 'B', cost: 900 }], published: true });
+        expect((await api().get('/api/v1/designs?maxCost=500')).body.data.map((d) => d.title)).toEqual(['Small']);
+        expect((await api().get('/api/v1/designs')).body.data).toHaveLength(2);
+        expect((await api().get('/api/v1/designs?maxCost=abc')).body.data).toHaveLength(2);
+    });
 });
