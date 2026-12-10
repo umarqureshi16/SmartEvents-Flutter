@@ -193,7 +193,7 @@ class _ServiceSheetState extends State<_ServiceSheet> {
           child: ListView(shrinkWrap: true, children: [
             Text('New service', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 14),
-            TextFormField(controller: _title, maxLength: 100, decoration: const InputDecoration(labelText: 'Title', counterText: ''), validator: (v) => V.length(v, min: 2, max: 100, label: 'Title')),
+            TextFormField(controller: _title, maxLength: 100, decoration: const InputDecoration(labelText: 'Title', counterText: ''), validator: (v) => V.length(v, min: 3, max: 100, label: 'Title')),
             const SizedBox(height: 12),
             Row(children: [
               Expanded(
