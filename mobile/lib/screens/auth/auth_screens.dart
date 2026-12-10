@@ -107,7 +107,7 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _showAdmin = false;
   bool _unverified = false;
   String? _error;
-  // The role a new Google account gets.
+  // The role chosen to sign in as (email or Google); a new Google account gets it.
   String _googleRole = 'customer';
 
   // In a browser Google's own button signs in; tell it the role and code.
@@ -159,7 +159,7 @@ class _LoginScreenState extends State<LoginScreen> {
       _unverified = false;
     });
     try {
-      await context.read<AppState>().signIn(_email.text, _password.text, adminCode: _adminCode.text);
+      await context.read<AppState>().signIn(_email.text, _password.text, role: _googleRole, adminCode: _adminCode.text);
     } catch (e) {
       _fail(e);
     } finally {
@@ -237,6 +237,7 @@ class _LoginScreenState extends State<LoginScreen> {
           segments: const [
             ButtonSegment(value: 'customer', label: Text('Organizer'), icon: Icon(Icons.event_available_rounded)),
             ButtonSegment(value: 'provider', label: Text('Vendor'), icon: Icon(Icons.storefront_rounded)),
+            ButtonSegment(value: 'admin', label: Text('Admin'), icon: Icon(Icons.admin_panel_settings_outlined)),
           ],
           selected: {_googleRole},
           onSelectionChanged: (s) {
@@ -247,9 +248,9 @@ class _LoginScreenState extends State<LoginScreen> {
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 8, 4, 12),
           child: Text(
-            'Pick the role your account has: signing in as the other role is refused. '
-            'A new Google account is set up as the role you pick. To be both, use a different '
-            'Google account for each. Google asks which account to use.',
+            'Choose the role your account was registered with: any other role is refused. '
+            'A new Google account is set up as the role you choose. To be both organizer and vendor, '
+            'use a different Google account for each. Google asks which account to use.',
             style: TextStyle(color: AppPalette.of(context).muted, fontSize: 12),
           ),
         ),
@@ -287,7 +288,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 validator: (v) => (v ?? '').isEmpty ? 'Password is required' : null,
               ),
-              if (_showAdmin) ...[
+              if (_showAdmin || _googleRole == 'admin') ...[
                 const SizedBox(height: 14),
                 TextFormField(
                   controller: _adminCode,
@@ -323,7 +324,6 @@ class _LoginScreenState extends State<LoginScreen> {
           child: _busy ? const _Spinner() : const Text('Sign in'),
         ),
         Wrap(alignment: WrapAlignment.center, children: [
-          if (!_showAdmin) TextButton(onPressed: () => setState(() => _showAdmin = true), child: const Text('Admin? Enter your access code')),
           TextButton(onPressed: () => setState(() => (_superMode = true, _error = null)), child: const Text('Super Admin')),
         ]),
         TextButton(onPressed: () => context.pushReplacement('/register'), child: const Text('New here? Create an account')),

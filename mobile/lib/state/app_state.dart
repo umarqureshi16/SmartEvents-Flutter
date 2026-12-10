@@ -69,10 +69,13 @@ class AppState extends ChangeNotifier {
     } catch (_) {/* stay with the saved summary */}
   }
 
-  Future<void> signIn(String email, String password, {String? adminCode}) async {
+  /// [role] is the role chosen on the sign-in screen; the server refuses an
+  /// account whose own role is different.
+  Future<void> signIn(String email, String password, {required String role, String? adminCode}) async {
     final res = await Api.instance.post('/auth/login', {
       'email': email.trim(),
       'password': password,
+      'role': role,
       if (adminCode != null && adminCode.trim().isNotEmpty) 'adminCode': adminCode.trim(),
     });
     await _start(res);
@@ -200,7 +203,7 @@ class AppState extends ChangeNotifier {
     FirebaseService.instance.logEvent('sign_up', {'method': 'email', 'role': role});
     final verified = (res['user'] as Map?)?['isEmailVerified'] == true;
     if (!verified) return res['message'] as String? ?? 'Check your inbox to verify your email, then sign in.';
-    await signIn(email, password);
+    await signIn(email, password, role: role);
     return null;
   }
 
