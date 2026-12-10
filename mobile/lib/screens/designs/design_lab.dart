@@ -372,6 +372,9 @@ class _DesignLabScreenState extends State<DesignLabScreen> with SingleTickerProv
   List<Map<String, dynamic>> _pins = [];
   Map<String, dynamic> _doc = {'artboard': 'stage', 'width': 1920, 'height': 1080, 'background': '#f5efe6', 'layers': <Map<String, dynamic>>[]};
   bool _loaded = false;
+  // Set when the board cannot be opened (not yours, missing, offline): an
+  // empty board there could never be saved, so say why instead.
+  String? _loadError;
   bool _dirty = false;
   bool _saving = false;
   String? _selected;
@@ -407,6 +410,7 @@ class _DesignLabScreenState extends State<DesignLabScreen> with SingleTickerProv
   }
 
   Future<void> _load() async {
+    if (_loadError != null) setState(() => _loadError = null);
     try {
       final r = await Api.instance.get(_base);
       final b = _m(r['data']);
@@ -418,10 +422,7 @@ class _DesignLabScreenState extends State<DesignLabScreen> with SingleTickerProv
         _loaded = true;
       });
     } catch (e) {
-      if (mounted) {
-        showMessage(context, Api.messageOf(e), error: true);
-        setState(() => _loaded = true);
-      }
+      if (mounted) setState(() => _loadError = Api.messageOf(e));
     }
   }
 
@@ -613,6 +614,9 @@ class _DesignLabScreenState extends State<DesignLabScreen> with SingleTickerProv
 
   @override
   Widget build(BuildContext context) {
+    if (_loadError != null) {
+      return Scaffold(appBar: AppBar(title: const Text('Design lab')), body: ErrorState(message: _loadError!, onRetry: _load));
+    }
     return PopScope(
       canPop: !_dirty,
       onPopInvokedWithResult: (popped, _) async {
