@@ -112,8 +112,6 @@ function Login({ onLoginSuccess }) {
         try {
             const res = await axios.post('/auth/google', withCode({ ...proof, role: googleRole }));
             if (res.data.success) {
-                // This Google account already has the other role: say so, and how to get the one asked for.
-                if (res.data.roleNote) toast(res.data.roleNote, { icon: 'ℹ️', duration: 9000 });
                 executeLoginSuccess(res.data.user);
             } else {
                 toast.error(res.data.message || 'Google sign in failed.');
@@ -300,7 +298,7 @@ function Login({ onLoginSuccess }) {
                             ))}
                         </div>
                         <p className="text-[11px] text-muted text-center max-w-[360px] mx-auto">
-                            A new Google account is set up as the role you pick. Each account has one role: to be both, use a different Google account for each.
+                            Pick the role your account has: signing in as the other role is refused. A new Google account is set up as the role you pick. To be both, use a different Google account for each.
                         </p>
                         <GoogleAccountChooser label="Continue with Google" disabled={loading} onToken={(accessToken) => googleSignIn({ accessToken })} />
                     </div>

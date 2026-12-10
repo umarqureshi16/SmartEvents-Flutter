@@ -34,14 +34,34 @@ describe('Google sign-in: choosing the role and a different account', () => {
         expect(res.body.roleNote).toBeUndefined();
     });
 
-    test('an existing vendor asking for organizer is signed in as the vendor and told to use another Google account', async () => {
+    test('an existing vendor choosing Organizer is refused, told which role to pick, and not signed in', async () => {
         const v = await makeUser('provider');
         idToken(v.email);
         const res = await api().post('/api/v1/auth/google').send({ credential: 'x', role: 'customer' });
+        expect(res.status).toBe(403);
+        expect(res.body.message).toMatch(/is a vendor account/);
+        expect(res.body.message).toMatch(/Choose "Vendor"/);
+        expect(res.body.token).toBeUndefined();
+        expect(res.headers['set-cookie'] || []).toHaveLength(0);
+        const User = require('../../models/User');
+        expect((await User.findById(v.id)).googleId).toBeFalsy(); // nothing changed
+    });
+
+    test('an existing organizer choosing Vendor is refused the same way', async () => {
+        const o = await makeUser('customer');
+        idToken(o.email);
+        const res = await api().post('/api/v1/auth/google').send({ credential: 'x', role: 'provider' });
+        expect(res.status).toBe(403);
+        expect(res.body.message).toMatch(/is an organizer account/);
+        expect(res.body.message).toMatch(/Choose "Organizer"/);
+    });
+
+    test('an existing account choosing its own role signs in', async () => {
+        const v = await makeUser('provider');
+        idToken(v.email);
+        const res = await api().post('/api/v1/auth/google').send({ credential: 'x', role: 'provider' });
         expect(res.status).toBe(200);
         expect(res.body.user.role).toBe('provider');
-        expect(res.body.roleNote).toMatch(/is a vendor account/);
-        expect(res.body.roleNote).toMatch(/different Google account/);
     });
 
     test('a different account picked in Google\'s account chooser signs in with its access token', async () => {

@@ -47,8 +47,6 @@ function Signup({ onLoginSuccess }) {
                 ...(role === 'provider' ? { category: formData.category } : {})
             });
             if (res.data.success) {
-                // That Google account already exists with the other role: say so.
-                if (res.data.roleNote) toast(res.data.roleNote, { icon: 'ℹ️', duration: 9000 });
                 executeLoginSuccess(res.data.user);
             } else {
                 toast.error(res.data.message || 'Google signup failed.');

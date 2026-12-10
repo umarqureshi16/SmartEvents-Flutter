@@ -295,7 +295,6 @@ class AuthService {
         const { googleId, email, name } = await this.googleIdentity({ credential, accessToken });
         const normalizedEmail = email.toLowerCase().trim();
 
-        let roleNote;
         let user = await User.findOne({
             $or: [{ googleId }, { email: normalizedEmail }]
         });
@@ -306,16 +305,17 @@ class AuthService {
             if (user.role === 'admin' || user.role === 'superadmin') {
                 await adminCodeService.verifyForSignIn(adminCode);
             }
+            // One account has one role. Asking for the other role is refused
+            // (before anything about the account changes), saying which role
+            // this account has and how to get the one asked for.
+            if ((role === 'customer' || role === 'provider') && (user.role === 'customer' || user.role === 'provider') && role !== user.role) {
+                const has = user.role === 'provider' ? 'Vendor' : 'Organizer';
+                const want = role === 'provider' ? 'a vendor' : 'an organizer';
+                throw new ForbiddenError(`${email} is ${has === 'Vendor' ? 'a vendor' : 'an organizer'} account. Choose "${has}" to sign in, or use a different Google account to join as ${want}.`);
+            }
             if (!user.googleId) user.googleId = googleId;
             user.isEmailVerified = true; // Email verified by Google
             await user.save();
-            // One account has one role. Someone who asked for the other role is
-            // told so, and how to get it (another Google account).
-            if ((role === 'customer' || role === 'provider') && (user.role === 'customer' || user.role === 'provider') && role !== user.role) {
-                const has = user.role === 'provider' ? 'a vendor' : 'an organizer';
-                const want = role === 'provider' ? 'a vendor' : 'an organizer';
-                roleNote = `${email} is ${has} account, so you are signed in as ${has}. To use SmartEvents as ${want}, sign in with a different Google account.`;
-            }
         } else {
             if (ELEVATED(role)) throw new ForbiddenError('Admin accounts are created by the Super Admin.');
             const userRole = role === 'provider' ? 'provider' : 'customer';
@@ -363,7 +363,6 @@ class AuthService {
                 isEmailVerified: true,
                 locale: user.locale
             },
-            ...(roleNote ? { roleNote } : {})
         };
     }
 
