@@ -9,7 +9,7 @@ import { formatMoney } from '../../utils/money';
 const inDays = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
 
 // What Smartie can do for each role. The server enforces the same limits.
-export const ROLE_GUIDE = {
+const ROLE_GUIDE = {
     superadmin: {
         greeting: 'Hello! I can find users, ban, restrict or reinstate accounts, create accounts of any role, change roles, resolve disputes, check guests in, delete events and summarise the platform. Tell me what you need.',
         examples: ['Show me the platform stats', 'List the open disputes', 'Find users named Ali', 'Create a customer account for Usman Ali, usman@example.com'],

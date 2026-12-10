@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { ShieldCheck, Calendar, Users, MapPin, Banknote, Brain, Loader2, CheckCircle2, XCircle } from 'lucide-react';
 import axios from '../../api/axios';
@@ -13,9 +13,9 @@ const CHECK_ICONS = {
 
 const EventReadiness = ({ booking }) => {
     const [liveData, setLiveData] = useState(null);
-    const [loading, setLoading] = useState(false);
-
     const eventId = booking?.eventId?._id || booking?.eventId;
+    // Loading from the first render when there is an event to score.
+    const [loading, setLoading] = useState(Boolean(eventId));
 
     // Calculate a local score from booking data as fallback
     const calcLocalScore = () => {
@@ -28,21 +28,15 @@ const EventReadiness = ({ booking }) => {
         return Math.min(score, 100);
     };
 
+    const fetchLiveScore = useCallback(() => axios.get(`/events/${eventId}/readiness`)
+        .then((res) => { if (res.data.success) setLiveData(res.data.data); })
+        .catch((err) => console.error('Readiness fetch failed:', err))
+        .finally(() => setLoading(false)), [eventId]);
+    const refresh = () => { setLoading(true); fetchLiveScore(); };
+
     useEffect(() => {
         if (eventId) fetchLiveScore();
-    }, [eventId]);
-
-    const fetchLiveScore = async () => {
-        setLoading(true);
-        try {
-            const res = await axios.get(`/events/${eventId}/readiness`);
-            if (res.data.success) setLiveData(res.data.data);
-        } catch (err) {
-            console.error('Readiness fetch failed:', err);
-        } finally {
-            setLoading(false);
-        }
-    };
+    }, [eventId, fetchLiveScore]);
 
     const score = liveData?.score ?? calcLocalScore();
     const checks = liveData?.checks ?? [
@@ -118,7 +112,7 @@ const EventReadiness = ({ booking }) => {
 
                 {liveData && (
                     <button
-                        onClick={fetchLiveScore}
+                        onClick={refresh}
                         className="w-full mt-5 py-2.5 rounded-xl bg-fg/5 hover:bg-surface/10 text-xs font-bold text-fg transition-all border border-border flex items-center justify-center gap-2"
                     >
                         Refresh Score

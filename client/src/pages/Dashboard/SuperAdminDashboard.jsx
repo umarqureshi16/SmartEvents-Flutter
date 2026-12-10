@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 
 import axios from '../../api/axios';
-import { useWebSockets } from '../../context/WebSocketContext';
+import { useWebSockets } from '../../context/webSocket';
 
 import EnterpriseAnalytics from '../../components/SuperAdmin/EnterpriseAnalytics';
 import FraudDetectionCenter from '../../components/SuperAdmin/FraudDetectionCenter';

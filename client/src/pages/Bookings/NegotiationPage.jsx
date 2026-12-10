@@ -8,7 +8,7 @@ import {
 import axios from '../../api/axios';
 import { toast } from 'react-hot-toast';
 import AnimatedPrice from '../../components/AnimatedPrice';
-import { useWebSockets } from '../../context/WebSocketContext';
+import { useWebSockets } from '../../context/webSocket';
 import { useSelector } from 'react-redux';
 import DesignStudio from '../../components/design/DesignStudio';
 import { useConfirm } from '../../components/ui';

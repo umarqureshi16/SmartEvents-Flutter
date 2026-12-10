@@ -5,7 +5,7 @@ import { Save, KeyRound, User as UserIcon, Palette, Globe2 } from 'lucide-react'
 
 import axios from '../../api/axios';
 import { setCredentials } from '../../store/slices/authSlice';
-import { useTheme } from '../../context/ThemeContext';
+import { useTheme } from '../../context/theme';
 import { Button, Card, Badge, Input } from '../../components/ui';
 import PasswordChecklist from '../../components/ui/PasswordChecklist';
 import { isStrongPassword } from '../../utils/passwordPolicy';

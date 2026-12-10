@@ -6,9 +6,9 @@ import { AlertTriangle, RefreshCcw, Home } from 'lucide-react';
 const STALE_BUILD = /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|ChunkLoadError/i;
 const RELOAD_KEY = 'reloaded-for-new-version';
 
-export const isStaleBuildError = (error) => STALE_BUILD.test(String(error?.message || error || ''));
+const isStaleBuildError = (error) => STALE_BUILD.test(String(error?.message || error || ''));
 
-export function reloadOnceForNewVersion() {
+function reloadOnceForNewVersion() {
     try {
         if (sessionStorage.getItem(RELOAD_KEY)) return false;
         sessionStorage.setItem(RELOAD_KEY, String(Date.now()));

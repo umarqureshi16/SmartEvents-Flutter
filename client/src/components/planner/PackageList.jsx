@@ -5,10 +5,8 @@ import { MapPin, Package } from 'lucide-react';
 import axios from '../../api/axios';
 import { Button, formatCurrency } from '../ui';
 import StarRating from '../reviews/StarRating';
+import { FIELD_LABELS } from './fieldLabels';
 
-export const FIELD_LABELS = {
-    venue: 'Venue', catering: 'Catering', decoration: 'Decoration', photography: 'Photography', music: 'Music & sound', makeup: 'Makeup',
-};
 
 /**
  * Packages vendors offer in one field, cheapest first. "Book for this plan"

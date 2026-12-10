@@ -4,7 +4,7 @@ import { Palette, Sparkles, Save, Plus, Trash2, Check, Send, Loader2, Image as I
 import { Link } from 'react-router-dom';
 import axios from '../../api/axios';
 import DesignGallery from './DesignGallery';
-import { useWebSockets } from '../../context/WebSocketContext';
+import { useWebSockets } from '../../context/webSocket';
 import { formatMoney, toBase, fromBase } from '../../utils/money';
 
 const STYLES = ['Traditional', 'Modern', 'Minimal', 'Royal', 'Rustic', 'Floral', 'Boho', 'Glam'];

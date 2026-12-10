@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 
 import axios from '../../api/axios';
-import { useWebSockets } from '../../context/WebSocketContext';
+import { useWebSockets } from '../../context/webSocket';
 import EventManagerLogo from '../EventManagerLogo';
 import ThemeToggle from '../ThemeToggle';
 import { formatRelative } from '../ui';
@@ -158,23 +158,23 @@ export default function DynamicNavbar({ user, onLogout }) {
     const navLinks = NAV_BY_ROLE[user?.role] || NAV_BY_ROLE.guest;
     const unreadCount = notifications.filter(n => !n.isRead).length;
 
-    // Close everything on navigation.
-    useEffect(() => {
+    // Close everything on navigation (picked up while rendering, React's
+    // pattern for state that follows a changing value).
+    const [shownPath, setShownPath] = useState(location.pathname);
+    if (shownPath !== location.pathname) {
+        setShownPath(location.pathname);
         setMobileMenuOpen(false);
         setProfileOpen(false);
         setNotificationOpen(false);
         setActiveSubmenu(null);
-    }, [location.pathname]);
+    }
 
     // Real notifications, replacing the hardcoded mock array this used to show.
-    const loadNotifications = useCallback(async () => {
-        if (!user) return;
-        try {
-            const res = await axios.get('/notifications');
-            setNotifications((res.data.data || []).slice(0, 8));
-        } catch {
-            /* the bell is non-critical — stay silent */
-        }
+    const loadNotifications = useCallback(() => {
+        if (!user) return Promise.resolve();
+        return axios.get('/notifications')
+            .then((res) => setNotifications((res.data.data || []).slice(0, 8)))
+            .catch(() => { /* the bell is non-critical — stay silent */ });
     }, [user]);
 
     useEffect(() => { loadNotifications(); }, [loadNotifications]);

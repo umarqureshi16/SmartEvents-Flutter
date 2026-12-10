@@ -2,7 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Download, ImagePlus, Maximize2, X, ChevronLeft, ChevronRight, Search } from 'lucide-react';
 import { toast } from 'react-hot-toast';
-import DesignPicture, { resolveImage } from './DesignPicture';
+import DesignPicture from './DesignPicture';
+import { resolveImage } from './resolveImage';
 import API_BASE_URL from '../../apiConfig';
 
 const MAX_PARTS = 4; // the whole setup + its three main decor pieces (matches the server)
@@ -14,7 +15,7 @@ const slug = (t) => String(t || 'design').toLowerCase().replace(/[^a-z0-9]+/g, '
  * "Batman birthday balloon arch decoration". Opens in a new tab: the photos
  * stay on Google, they are never copied into the app.
  */
-export function googleExamples(design, label) {
+function googleExamples(design, label) {
     const piece = !label || label === 'Full setup' ? 'stage decoration setup' : `${label} decoration`;
     const q = [design?.theme, design?.eventType, piece].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
     return `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(q)}`;

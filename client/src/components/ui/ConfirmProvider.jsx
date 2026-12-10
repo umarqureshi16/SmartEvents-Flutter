@@ -1,5 +1,6 @@
-import React, { createContext, useCallback, useContext, useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import Modal from './Modal';
+import { ConfirmContext } from './confirmContext';
 
 /**
  * In-app replacement for window.confirm(): same one-line use
@@ -7,8 +8,6 @@ import Modal from './Modal';
  * but styled like the rest of the app, keyboard accessible, and it never
  * freezes the page the way the browser's native dialog does.
  */
-const ConfirmContext = createContext(null);
-
 export function ConfirmProvider({ children }) {
     const [state, setState] = useState(null);
     const resolver = useRef(null);
@@ -49,10 +48,4 @@ export function ConfirmProvider({ children }) {
             </Modal>
         </ConfirmContext.Provider>
     );
-}
-
-export function useConfirm() {
-    const ctx = useContext(ConfirmContext);
-    // Outside the provider (e.g. isolated tests) fall back to the browser dialog.
-    return ctx || ((opts) => Promise.resolve(window.confirm(typeof opts === 'string' ? opts : opts.message)));
 }

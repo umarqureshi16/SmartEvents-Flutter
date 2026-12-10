@@ -1,9 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Loader2, ImageOff } from 'lucide-react';
 import API_BASE_URL from '../../apiConfig';
-
-// Stored paths start with /api/v1; point them at the configured API.
-export const resolveImage = (src) => (src && src.startsWith('/api/v1/') ? API_BASE_URL + src.slice('/api/v1'.length) : src);
+import { resolveImage } from './resolveImage';
 const RETRIES = 40;      // about four minutes in all (the free image tier is slow)
 const RETRY_MS = 6000;
 const HEX = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;

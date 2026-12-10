@@ -13,20 +13,20 @@ import { formatMoney, useMoney } from '../utils/money';
  */
 const AnimatedPrice = ({ price, className = '' }) => {
   useMoney(); // re-render when the currency or rates change
-  // Track [current, previous] so we can animate the transition
+  // Track [current, previous] so we can animate the transition. A new price is
+  // picked up while rendering (React's pattern for state that follows a prop),
+  // not in an effect, so the old value never flashes for an extra render.
   const [displayState, setDisplayState] = useState({ current: price, previous: null });
+  if (price !== displayState.current) {
+    setDisplayState({ current: price, previous: displayState.current });
+  }
 
+  // Clear the "previous" reference after the animation completes.
   useEffect(() => {
-    if (price !== displayState.current) {
-      setDisplayState({ current: price, previous: displayState.current });
-
-      // Clear the "previous" reference after animation completes
-      const timer = setTimeout(() => {
-        setDisplayState((s) => ({ ...s, previous: null }));
-      }, 500);
-      return () => clearTimeout(timer);
-    }
-  }, [price]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (displayState.previous === null) return undefined;
+    const timer = setTimeout(() => setDisplayState((s) => ({ ...s, previous: null })), 500);
+    return () => clearTimeout(timer);
+  }, [displayState]);
 
   const { current, previous } = displayState;
 

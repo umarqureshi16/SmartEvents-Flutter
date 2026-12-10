@@ -4,7 +4,8 @@ import toast from 'react-hot-toast';
 import { CalendarCheck, CalendarRange, CheckCircle2, Circle, ChevronDown, ChevronUp, ClipboardList, Plus, Sparkles, Trash2 } from 'lucide-react';
 import axios from '../../api/axios';
 import { Badge, Button, Card, EmptyState, Input, Skeleton, formatDate, formatDateRange, dayCount, useConfirm } from '../../components/ui';
-import PackageList, { FIELD_LABELS } from '../../components/planner/PackageList';
+import PackageList from '../../components/planner/PackageList';
+import { FIELD_LABELS } from '../../components/planner/fieldLabels';
 import BudgetPlanner from '../../components/planner/BudgetPlanner';
 
 const EVENT_TYPES = ['Wedding', 'Mehndi', 'Walima', 'Birthday', 'Corporate', 'Conference', 'Concert', 'Exhibition'];
@@ -135,15 +136,12 @@ export default function EventPlanner() {
     const activeId = params.get('plan');
     const [now] = useState(() => Date.now());
 
-    const load = useCallback(async () => {
-        try {
-            const res = await axios.get('/plans');
-            setPlans(res.data.data || []);
-        } catch {
+    const load = useCallback(() => axios.get('/plans')
+        .then((res) => setPlans(res.data.data || []))
+        .catch(() => {
             setPlans([]);
             toast.error('Could not load your plans.');
-        }
-    }, []);
+        }), []);
     useEffect(() => { load(); }, [load]);
 
     const plan = useMemo(() => plans?.find((p) => p._id === activeId) || plans?.find((p) => new Date(p.endDate || p.date) >= now - DAY) || plans?.[0], [plans, activeId, now]);

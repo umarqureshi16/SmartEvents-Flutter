@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 
 import axios from '../../api/axios';
-import { useWebSockets } from '../../context/WebSocketContext';
+import { useWebSockets } from '../../context/webSocket';
 import StatCard from '../../components/common/StatCard';
 import BookingInsight from '../../components/Dashboard/BookingInsight';
 import { AttentionList, NextUp, Panel, QuickGrid } from '../../components/Dashboard/DashboardBits';

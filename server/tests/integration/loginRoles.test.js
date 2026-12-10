@@ -50,3 +50,20 @@ describe('email sign-in checks the chosen role', () => {
         expect(res.body.message).toBe('Invalid email or password.');
     });
 });
+
+describe('app builds from before the role choice', () => {
+    test.each(['/api/v1/auth/login', '/api/v1/auth/google'])('%s without a role tells the app user to update', async (path) => {
+        const email = await account('customer');
+        const res = await api().post(path).set('X-Client', 'smartevents-flutter').send({ email, password: PASSWORD, credential: 'x' });
+        expect(res.status).toBe(426);
+        expect(res.body.code).toBe('APP_UPDATE_REQUIRED');
+        expect(res.body.message).toMatch(/update it to the latest version/);
+        expect(res.body.token).toBeUndefined();
+    });
+
+    test('the current app, which sends the role, signs in as before', async () => {
+        const email = await account('provider');
+        const res = await login({ email, password: PASSWORD, role: 'provider' }).set('X-Client', 'smartevents-flutter');
+        expect(res.status).toBe(200);
+    });
+});

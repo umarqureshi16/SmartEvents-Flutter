@@ -9,16 +9,16 @@ import { motion, AnimatePresence } from 'framer-motion';
 import axios from '../api/axios';
 import { formatMoney, fromBase, getMoney } from '../utils/money';
 
+const HERO_WORDS = ['Counter-Offer Bids.', 'Instant QR Passes.', 'Escrow Payments.', 'Verified Vendors.'];
+
 function Home({ user }) {
     const navigate = useNavigate();
 
     // Word switcher
     const [heroWordIndex, setHeroWordIndex] = useState(0);
-    const heroWords = ['Counter-Offer Bids.', 'Instant QR Passes.', 'Escrow Payments.', 'Verified Vendors.'];
-
     useEffect(() => {
         const interval = setInterval(() => {
-            setHeroWordIndex(prev => (prev + 1) % heroWords.length);
+            setHeroWordIndex(prev => (prev + 1) % HERO_WORDS.length);
         }, 2800);
         return () => clearInterval(interval);
     }, []);
@@ -111,7 +111,7 @@ function Home({ user }) {
                                         transition={{ duration: 0.35 }}
                                         className="text-success inline-block font-extrabold"
                                     >
-                                        {heroWords[heroWordIndex]}
+                                        {HERO_WORDS[heroWordIndex]}
                                     </motion.span>
                                 </AnimatePresence>
                             </motion.h1>

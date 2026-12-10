@@ -17,15 +17,12 @@ export default function VendorReviews({ vendorId, onSummary }) {
     const [eventId, setEventId] = useState('');
     const [doneIds, setDoneIds] = useState([]); // events reviewed in this visit
 
-    const load = useCallback(async () => {
-        try {
-            const res = await axios.get(`/reviews/vendor/${vendorId}`);
+    const load = useCallback(() => axios.get(`/reviews/vendor/${vendorId}`)
+        .then((res) => {
             setData(res.data.data);
             onSummary?.(res.data.data.summary);
-        } catch {
-            setData({ summary: { average: 0, count: 0, distribution: {} }, reviews: [] });
-        }
-    }, [vendorId, onSummary]);
+        })
+        .catch(() => setData({ summary: { average: 0, count: 0, distribution: {} }, reviews: [] })), [vendorId, onSummary]);
 
     useEffect(() => { load(); }, [load]);
 

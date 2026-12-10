@@ -1,12 +1,10 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { io } from 'socket.io-client';
 import axios from '../api/axios';
 
 const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || 'http://localhost:5000';
 
-const WebSocketContext = createContext(null);
-
-export const useWebSockets = () => useContext(WebSocketContext);
+import { WebSocketContext } from './webSocket';
 
 export const WebSocketProvider = ({ user, children }) => {
     const [socket, setSocket] = useState(null);
@@ -41,7 +39,9 @@ export const WebSocketProvider = ({ user, children }) => {
             setNotifications(prev => [data, ...prev]);
         });
 
-        setSocket(newSocket);
+        // Hand the socket to the app once it is connected (listeners and emits
+        // made then work at once); the same socket is kept across reconnects.
+        newSocket.on('connect', () => setSocket(newSocket));
 
         return () => {
             newSocket.off('notification');

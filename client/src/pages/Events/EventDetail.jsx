@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -32,60 +32,47 @@ const EventDetail = () => {
     const [planId, setPlanId] = useState('');
 
     useEffect(() => {
-        fetchEvent();
-        fetchReviews();
-    }, [id]);
-
-    useEffect(() => {
-        if (user && user.role === 'customer') {
-            checkBookingStatus();
-        }
-    }, [user, id]);
-
-    useEffect(() => {
         if (!isModalOpen || user?.role !== 'customer') return;
         axios.get('/plans').then((r) => setMyPlans(r.data.data || [])).catch(() => setMyPlans([]));
     }, [isModalOpen, user]);
 
-    const fetchReviews = async () => {
-        try {
-            const res = await axios.get(`/reviews/event/${id}`);
-            if (res.data.success) {
-                setReviews(res.data.data);
-            }
-        } catch (err) {
-            console.error("Failed to fetch reviews", err);
-        }
-    };
+    const fetchReviews = useCallback(() => axios.get(`/reviews/event/${id}`)
+        .then((res) => { if (res.data.success) setReviews(res.data.data); })
+        .catch((err) => console.error("Failed to fetch reviews", err)), [id]);
 
-    const checkBookingStatus = async () => {
-        try {
-            const res = await axios.get('/bookings/my');
+    const checkBookingStatus = useCallback(() => axios.get('/bookings/my')
+        .then((res) => {
             if (res.data.success) {
                 const isConfirmed = res.data.data.some(b =>
                     (b.eventId?._id === id || b.eventId === id) && b.status === 'confirmed'
                 );
                 setHasConfirmedBooking(isConfirmed);
             }
-        } catch (err) {
-            console.error("Failed to check booking status", err);
-        }
-    };
+        })
+        .catch((err) => console.error("Failed to check booking status", err)), [id]);
 
-    const fetchEvent = async () => {
-        try {
-            const res = await axios.get(`/events/${id}`);
+    const fetchEvent = useCallback(() => axios.get(`/events/${id}`)
+        .then((res) => {
             if (res.data.success) {
                 setEvent(res.data.data);
                 setOfferPrice(res.data.data.price);
             }
-        } catch (err) {
+        })
+        .catch(() => {
             toast.error("Failed to fetch event data.");
             navigate('/events');
-        } finally {
-            setLoading(false);
-        }
-    };
+        })
+        .finally(() => setLoading(false)), [id, navigate]);
+
+    useEffect(() => {
+        fetchEvent();
+        fetchReviews();
+    }, [fetchEvent, fetchReviews]);
+
+    const isCustomer = user?.role === 'customer';
+    useEffect(() => {
+        if (isCustomer) checkBookingStatus();
+    }, [isCustomer, checkBookingStatus]);
 
     const handleBooking = async (e) => {
         e.preventDefault();

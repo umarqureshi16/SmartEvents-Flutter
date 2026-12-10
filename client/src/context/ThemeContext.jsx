@@ -1,6 +1,5 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-
-const ThemeContext = createContext(null);
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ThemeContext } from './theme';
 
 const STORAGE_KEY = 'theme';
 
@@ -46,10 +45,4 @@ export const ThemeProvider = ({ children }) => {
     );
 
     return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
-};
-
-export const useTheme = () => {
-    const context = useContext(ThemeContext);
-    if (!context) throw new Error('useTheme must be used within a ThemeProvider');
-    return context;
 };
