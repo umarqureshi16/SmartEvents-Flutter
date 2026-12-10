@@ -27,7 +27,7 @@ async function makeUser(role = 'customer', overrides = {}) {
 
     // Admin-level accounts must send the admin code when one is configured.
     const adminCode = ['admin', 'superadmin'].includes(role) ? process.env.ADMIN_SIGNUP_CODE : undefined;
-    const res = await api().post('/api/v1/auth/login').send({ email, password: PASSWORD, adminCode });
+    const res = await api().post('/api/v1/auth/login').send({ email, password: PASSWORD, adminCode, role });
     return {
         user: res.body.user,
         token: res.body.token,

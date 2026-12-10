@@ -34,13 +34,12 @@ describe('Google sign-in: choosing the role and a different account', () => {
         expect(res.body.roleNote).toBeUndefined();
     });
 
-    test('an existing vendor choosing Organizer is refused, told which role to pick, and not signed in', async () => {
+    test('an existing vendor choosing Organizer is refused and not signed in', async () => {
         const v = await makeUser('provider');
         idToken(v.email);
         const res = await api().post('/api/v1/auth/google').send({ credential: 'x', role: 'customer' });
         expect(res.status).toBe(403);
-        expect(res.body.message).toMatch(/is a vendor account/);
-        expect(res.body.message).toMatch(/Choose "Vendor"/);
+        expect(res.body.message).toBe('This account is not authorized for the selected role.');
         expect(res.body.token).toBeUndefined();
         expect(res.headers['set-cookie'] || []).toHaveLength(0);
         const User = require('../../models/User');
@@ -52,8 +51,7 @@ describe('Google sign-in: choosing the role and a different account', () => {
         idToken(o.email);
         const res = await api().post('/api/v1/auth/google').send({ credential: 'x', role: 'provider' });
         expect(res.status).toBe(403);
-        expect(res.body.message).toMatch(/is an organizer account/);
-        expect(res.body.message).toMatch(/Choose "Organizer"/);
+        expect(res.body.message).toBe('This account is not authorized for the selected role.');
     });
 
     test('an existing account choosing its own role signs in', async () => {
@@ -75,14 +73,14 @@ describe('Google sign-in: choosing the role and a different account', () => {
 
     test('an access token issued to another app is refused', async () => {
         accessToken({ email: 'someone@test.com', aud: 'another-app.apps.googleusercontent.com' });
-        const res = await api().post('/api/v1/auth/google').send({ accessToken: 'ya29.other' });
+        const res = await api().post('/api/v1/auth/google').send({ accessToken: 'ya29.other', role: 'customer' });
         expect(res.status).toBe(401);
         expect(await User.countDocuments({ email: 'someone@test.com' })).toBe(0);
     });
 
     test('an unverified Google email is refused', async () => {
         accessToken({ email: 'unverified@test.com', verified: 'false' });
-        const res = await api().post('/api/v1/auth/google').send({ accessToken: 'ya29.unverified' });
+        const res = await api().post('/api/v1/auth/google').send({ accessToken: 'ya29.unverified', role: 'customer' });
         expect(res.status).toBe(400);
     });
 
@@ -90,5 +88,15 @@ describe('Google sign-in: choosing the role and a different account', () => {
         const res = await api().post('/api/v1/auth/google').send({ role: 'customer' });
         expect(res.status).toBe(400);
         expect(JSON.stringify(res.body)).toMatch(/Google sign-in did not finish/);
+    });
+});
+
+describe('Google sign-in needs a role', () => {
+    test('no role, or a role nobody can pick, is refused before Google is asked', async () => {
+        for (const role of [undefined, 'superadmin', 'hacker']) {
+            const res = await api().post('/api/v1/auth/google').send({ credential: 'x', ...(role ? { role } : {}) });
+            expect(res.status).toBe(400);
+            expect(JSON.stringify(res.body)).toMatch(/Choose the role you are signing in as/);
+        }
     });
 });

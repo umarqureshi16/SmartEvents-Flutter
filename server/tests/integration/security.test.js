@@ -44,14 +44,14 @@ describe('Admin accounts are usable immediately', () => {
             .send({ name: 'Direct Admin', email: 'direct@test.com', password: PASSWORD, role: 'admin' });
         expect(res.status).toBe(201);
         expect(res.body.data.isEmailVerified).toBe(true);
-        const login = await api().post('/api/v1/auth/login').send({ email: 'direct@test.com', password: PASSWORD, adminCode: code });
+        const login = await api().post('/api/v1/auth/login').send({ email: 'direct@test.com', password: PASSWORD, adminCode: code, role: 'admin' });
         expect(login.status).toBe(200);
         expect(login.body.user.role).toBe('admin');
     });
 
     test('ordinary roles still need to verify their email by default', async () => {
         await register({ name: 'Plain User', email: 'plain@test.com', role: 'customer' });
-        const login = await api().post('/api/v1/auth/login').send({ email: 'plain@test.com', password: PASSWORD });
+        const login = await api().post('/api/v1/auth/login').send({ email: 'plain@test.com', password: PASSWORD, role: 'customer' });
         expect(login.status).toBe(403);
     });
 });

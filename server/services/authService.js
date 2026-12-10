@@ -7,6 +7,7 @@ const { OAuth2Client } = require('google-auth-library');
 const env = require('../config/env');
 
 const { JWT_SECRET } = require('../middleware/authMiddleware');
+const sessionRevocation = require('./sessionRevocation');
 const { BadRequestError, UnauthorizedError, ForbiddenError, NotFoundError, ConflictError } = require('../utils/AppError');
 const { sendVerificationEmail } = require('./mailService');
 const adminCodeService = require('./adminCodeService');
@@ -15,6 +16,9 @@ const { passwordProblems } = require('../utils/passwordPolicy');
 const { AppError } = require('../utils/AppError');
 
 const ELEVATED = (r) => r === 'admin' || r === 'superadmin';
+// Sign-in with a role that is not the account's own (email or Google).
+const ROLE_MISMATCH = 'This account is not authorized for the selected role.';
+const SIGN_IN_ROLES = ['customer', 'provider', 'admin'];
 
 const googleClient = new OAuth2Client(env.GOOGLE_CLIENT_ID);
 
@@ -109,8 +113,7 @@ class AuthService {
 
     session(user) {
         return {
-            token: this.generateToken({ id: user._id, role: user.role }),
-            refreshToken: this.generateRefreshToken({ id: user._id, role: user.role }),
+            ...this.tokens(user),
             user: { id: user._id, name: user.name, email: user.email, role: user.role, isEmailVerified: user.isEmailVerified, locale: user.locale },
         };
     }
@@ -128,11 +131,18 @@ class AuthService {
         return jwt.sign({ ...payload, typ: 'socket' }, JWT_SECRET, { expiresIn: '2m' });
     }
 
+    // A new signed-in session: its access and refresh tokens share a session id,
+    // so signing out can end exactly this session (see sessionRevocation.js).
+    tokens(user) {
+        const base = { id: user._id, role: user.role, sid: crypto.randomUUID() };
+        return { token: this.generateToken(base), refreshToken: this.generateRefreshToken(base) };
+    }
+
     generateRefreshToken(payload) {
         return jwt.sign({ ...payload, typ: 'refresh' }, JWT_SECRET, { expiresIn: '7d' });
     }
 
-    async login(email, password, adminCode) {
+    async login(email, password, adminCode, role) {
         const normalizedEmail = email.toLowerCase().trim();
         const user = await User.findOne({ email: normalizedEmail }).select('+password');
 
@@ -164,12 +174,16 @@ class AuthService {
         // email belongs to the Super Admin.
         await this.refuseSuperAdminPassword(user);
 
+        // The role chosen on the sign-in form must be the account's own role.
+        // Checked only after the password matched, so it reveals nothing about
+        // accounts the caller cannot sign in to.
+        if (role !== user.role) throw new ForbiddenError(ROLE_MISMATCH);
+
         if (user.role === 'admin' || user.role === 'superadmin') {
             await adminCodeService.verifyForSignIn(adminCode);
         }
 
-        const token = this.generateToken({ id: user._id, role: user.role });
-        const refreshToken = this.generateRefreshToken({ id: user._id, role: user.role });
+        const { token, refreshToken } = this.tokens(user);
 
         return {
             token,
@@ -203,8 +217,7 @@ class AuthService {
         await user.save();
 
         // Automatic authentication upon successful verification
-        const authToken = this.generateToken({ id: user._id, role: user.role });
-        const refreshToken = this.generateRefreshToken({ id: user._id, role: user.role });
+        const { token: authToken, refreshToken } = this.tokens(user);
 
         return {
             token: authToken,
@@ -292,6 +305,7 @@ class AuthService {
             throw new BadRequestError('Google Authentication is not configured on this server.');
         }
 
+        if (!SIGN_IN_ROLES.includes(role)) throw new BadRequestError('Choose the role you are signing in as.');
         const { googleId, email, name } = await this.googleIdentity({ credential, accessToken });
         const normalizedEmail = email.toLowerCase().trim();
 
@@ -305,14 +319,9 @@ class AuthService {
             if (user.role === 'admin' || user.role === 'superadmin') {
                 await adminCodeService.verifyForSignIn(adminCode);
             }
-            // One account has one role. Asking for the other role is refused
-            // (before anything about the account changes), saying which role
-            // this account has and how to get the one asked for.
-            if ((role === 'customer' || role === 'provider') && (user.role === 'customer' || user.role === 'provider') && role !== user.role) {
-                const has = user.role === 'provider' ? 'Vendor' : 'Organizer';
-                const want = role === 'provider' ? 'a vendor' : 'an organizer';
-                throw new ForbiddenError(`${email} is ${has === 'Vendor' ? 'a vendor' : 'an organizer'} account. Choose "${has}" to sign in, or use a different Google account to join as ${want}.`);
-            }
+            // One account has one role: signing in as another role is refused,
+            // before anything about the account changes.
+            if (role !== user.role) throw new ForbiddenError(ROLE_MISMATCH);
             if (!user.googleId) user.googleId = googleId;
             user.isEmailVerified = true; // Email verified by Google
             await user.save();
@@ -349,8 +358,7 @@ class AuthService {
             throw new ForbiddenError('This account has been suspended. Please contact support.');
         }
 
-        const token = this.generateToken({ id: user._id, role: user.role });
-        const refreshToken = this.generateRefreshToken({ id: user._id, role: user.role });
+        const { token, refreshToken } = this.tokens(user);
 
         return {
             token,
@@ -370,11 +378,12 @@ class AuthService {
         try {
             const decoded = jwt.verify(refreshToken, JWT_SECRET);
             if (decoded.typ !== 'refresh') throw new UnauthorizedError('Invalid refresh token.');
+            if (await sessionRevocation.isRevoked(decoded.sid)) throw new UnauthorizedError('This session has ended. Please sign in again.');
             const user = await User.findById(decoded.id);
             if (!user) throw new UnauthorizedError('This account no longer exists.');
             if (user.status === 'banned') throw new ForbiddenError('This account has been suspended.');
 
-            const newToken = this.generateToken({ id: user._id, role: user.role });
+            const newToken = this.generateToken({ id: user._id, role: user.role, ...(decoded.sid ? { sid: decoded.sid } : {}) });
             return { token: newToken };
         } catch (error) {
             if (error instanceof ForbiddenError) throw error;

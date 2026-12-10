@@ -10,7 +10,7 @@ async function googleUser() {
 }
 const status = (token) => api().get('/api/v1/auth/password').set(auth(token));
 const change = (token, body) => api().put('/api/v1/auth/password').set(auth(token)).send(body);
-const signIn = (email, password) => api().post('/api/v1/auth/login').send({ email, password });
+const signIn = (email, password) => api().post('/api/v1/auth/login').send({ email, password, role: 'customer' });
 
 describe('Accounts made with Google can add a password', () => {
     test('a Google account starts without a password and can set one without a current password', async () => {

@@ -98,7 +98,7 @@ describe('AI assistant: confirmed actions', () => {
         const res = await execute(sa.token, 'create_user', { name: 'Fresh Vendor', email: 'fresh@test.com', role: 'provider' });
         expect(res.status).toBe(200);
         expect(res.body.data.temporaryPassword).toEqual(expect.any(String));
-        const login = await api().post('/api/v1/auth/login').send({ email: 'fresh@test.com', password: res.body.data.temporaryPassword });
+        const login = await api().post('/api/v1/auth/login').send({ email: 'fresh@test.com', password: res.body.data.temporaryPassword, role: 'provider' });
         expect(login.status).toBe(200);
     });
 

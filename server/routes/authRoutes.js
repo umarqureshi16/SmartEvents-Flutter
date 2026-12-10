@@ -13,7 +13,6 @@ router.post('/super-admin', validate(superAdminSignInSchema), authController.sup
 router.post('/verify-email', validate(verifyEmailSchema), authController.verifyEmail);
 router.post('/resend-verification', validate(resendVerificationSchema), authController.resendVerification);
 router.post('/google', validate(googleAuthSchema), authController.googleLogin);
-router.get('/google/callback', authController.googleCallback);
 router.post('/refresh', authController.refresh);
 router.post('/logout', authController.logout);
 router.get('/me', auth, authController.me);

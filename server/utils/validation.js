@@ -81,6 +81,10 @@ const vendorLocationSchema = placeSchema.extend({
 const loginSchema = z.object({
     email: z.string().email("Invalid email address"),
     password: z.string().min(1, "Password is required"),
+    // The role the person is signing in as; it must be the account's own role
+    // (checked in authService.login). The Super Admin normally signs in with the
+    // access code; a password works only before that code is set up.
+    role: z.enum(['customer', 'provider', 'admin', 'superadmin'], { message: 'Choose the role you are signing in as.' }),
     // Required only for admin and superadmin accounts (checked in authService.login).
     adminCode: z.string().max(200).optional()
 });
@@ -245,7 +249,7 @@ const resendVerificationSchema = z.object({
 const googleAuthSchema = z.object({
     credential: z.string().min(1, "Google credential is required").max(4096).optional(),
     accessToken: z.string().min(1).max(4096).optional(),
-    role: z.enum(['customer', 'provider', 'admin', 'superadmin']).optional(),
+    role: z.enum(['customer', 'provider', 'admin'], { message: 'Choose the role you are signing in as.' }),
     adminCode: z.string().max(200).optional(),
     category: z.enum(['venue', 'catering', 'decoration', 'photography', 'music', 'makeup']).optional()
 }).refine((d) => d.credential || d.accessToken, { message: 'Google sign-in did not finish. Try again.', path: ['credential'] });

@@ -20,8 +20,14 @@ function Login({ onLoginSuccess }) {
     // The Super Admin signs in with one access code: no email or password.
     const [superMode, setSuperMode] = useState(false);
     const [superCode, setSuperCode] = useState('');
-    // The role a new Google account is created with (an existing account keeps its own).
-    const [googleRole, setGoogleRole] = useState('customer');
+    // The role the person signs in as, with email or Google. The server refuses
+    // an account whose own role is different. A new Google account gets it too.
+    const [role, setRole] = useState('customer');
+    const SIGN_IN_ROLES = [
+        ['customer', 'Organizer', 'Host & plan events'],
+        ['provider', 'Vendor', 'Offer your services'],
+        ['admin', 'Admin', 'Manage the platform'],
+    ];
 
     // The server says when an account needs the code; reveal the field then.
     const needsAdminCode = (err) => ['ADMIN_CODE_REQUIRED', 'ADMIN_CODE_INVALID'].includes(err.response?.data?.code);
@@ -77,11 +83,11 @@ function Login({ onLoginSuccess }) {
         navigate(destination, { replace: true });
     };
 
-    const login = async (email, password) => {
+    const login = async (email, password, asRole = role) => {
         setLoading(true);
         setUnverifiedEmail('');
         try {
-            const res = await axios.post('/auth/login', withCode({ email, password }));
+            const res = await axios.post('/auth/login', withCode({ email, password, role: asRole }));
             if (res.data.success) {
                 executeLoginSuccess(res.data.user);
             } else {
@@ -110,7 +116,7 @@ function Login({ onLoginSuccess }) {
     const googleSignIn = async (proof) => {
         setLoading(true);
         try {
-            const res = await axios.post('/auth/google', withCode({ ...proof, role: googleRole }));
+            const res = await axios.post('/auth/google', withCode({ ...proof, role }));
             if (res.data.success) {
                 executeLoginSuccess(res.data.user);
             } else {
@@ -144,8 +150,10 @@ function Login({ onLoginSuccess }) {
 
     // Fills the form with a seeded demo account and signs in through the real API.
     const handleQuickLogin = (acc) => {
+        const asRole = { 'Super Admin': 'superadmin', Admin: 'admin', Provider: 'provider', Customer: 'customer' }[acc.role];
         setFormData({ email: acc.email, password: acc.password });
-        login(acc.email, acc.password);
+        if (asRole !== 'superadmin') setRole(asRole);
+        login(acc.email, acc.password, asRole);
     };
 
     const handleSubmit = (e) => {
@@ -260,8 +268,26 @@ function Login({ onLoginSuccess }) {
                 </form>
                 ) : (
                 <form onSubmit={handleSubmit} className="adyen-card p-6 space-y-4 bg-surface border border-border">
+                    {/* SIGN IN AS: the account's own role, for email and Google alike */}
+                    <div className="space-y-2">
+                        <span id="sign-in-as" className="text-xs font-semibold text-fg block text-center">Sign in as</span>
+                        <div role="radiogroup" aria-labelledby="sign-in-as" className="grid grid-cols-3 gap-2">
+                            {SIGN_IN_ROLES.map(([value, title, hint]) => (
+                                <button key={value} type="button" role="radio" aria-checked={role === value} onClick={() => setRole(value)}
+                                    className={`rounded-2xl border px-3 py-2 text-left transition-colors ${role === value ? 'border-brand bg-brand/10' : 'border-border bg-surface-2 hover:border-brand/40'}`}>
+                                    <span className="block text-sm font-bold text-fg">{title}</span>
+                                    <span className="block text-[11px] text-muted leading-tight">{hint}</span>
+                                </button>
+                            ))}
+                        </div>
+                        <p className="text-[11px] text-muted text-center">
+                            Choose the role your account was registered with: any other role is refused.{' '}
+                            <button type="button" onClick={() => setSuperMode(true)} className="hover:text-success underline underline-offset-4">Super Admin</button>
+                        </p>
+                    </div>
+
                     {/* ADMIN ACCESS CODE: admins give it with email or Google */}
-                    {showAdminCode ? (
+                    {(role === 'admin' || showAdminCode) && (
                         <div className="space-y-1 p-3 rounded-2xl border border-brand/30 bg-brand/5">
                             <label htmlFor="admin-code" className="text-xs font-semibold text-fg">Admin access code</label>
                             <PasswordField
@@ -274,31 +300,13 @@ function Login({ onLoginSuccess }) {
                             />
                             <p className="text-[10px] text-muted">Needed every time an Admin signs in, with email or with Google.</p>
                         </div>
-                    ) : (
-                        <div className="flex flex-wrap justify-center gap-x-4 gap-y-1">
-                            <button type="button" onClick={() => setShowAdminCode(true)} className="text-[11px] text-muted hover:text-success underline underline-offset-4">
-                                Signing in as Admin?
-                            </button>
-                            <button type="button" onClick={() => setSuperMode(true)} className="text-[11px] text-muted hover:text-success underline underline-offset-4">
-                                Super Admin
-                            </button>
-                        </div>
                     )}
 
                     {/* GOOGLE SIGN IN BUTTON */}
                     <div className="space-y-3">
                         <label className="text-xs font-semibold text-fg block text-center">Fast Sign-in</label>
-                        <div role="radiogroup" aria-label="Sign in with Google as" className="grid grid-cols-2 gap-2 max-w-[360px] mx-auto">
-                            {[['customer', 'Organizer', 'Host & plan events'], ['provider', 'Vendor', 'Offer your services']].map(([value, title, hint]) => (
-                                <button key={value} type="button" role="radio" aria-checked={googleRole === value} onClick={() => setGoogleRole(value)}
-                                    className={`rounded-2xl border px-3 py-2 text-left transition-colors ${googleRole === value ? 'border-brand bg-brand/10' : 'border-border bg-surface-2 hover:border-brand/40'}`}>
-                                    <span className="block text-sm font-bold text-fg">{title}</span>
-                                    <span className="block text-[11px] text-muted">{hint}</span>
-                                </button>
-                            ))}
-                        </div>
                         <p className="text-[11px] text-muted text-center max-w-[360px] mx-auto">
-                            Pick the role your account has: signing in as the other role is refused. A new Google account is set up as the role you pick. To be both, use a different Google account for each.
+                            A new Google account is set up as the role you chose. To be both organizer and vendor, use a different Google account for each.
                         </p>
                         <GoogleAccountChooser label="Continue with Google" disabled={loading} onToken={(accessToken) => googleSignIn({ accessToken })} />
                     </div>

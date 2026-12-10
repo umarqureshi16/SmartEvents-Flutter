@@ -74,12 +74,12 @@ const stamp = Date.now();
     r = await POST('/auth/register', { name: 'A', email: 'not-an-email', password: 'x' });
     ok(r.status === 400 && Array.isArray(r.body?.errors), 'invalid input returns 400 with field errors');
 
-    const unknown = await POST('/auth/login', { email: `ghost-${stamp}@test.com`, password: PW });
-    const wrongPw = await POST('/auth/login', { email: custEmail, password: 'wrongpassword' });
+    const unknown = await POST('/auth/login', { email: `ghost-${stamp}@test.com`, password: PW, role: 'customer' });
+    const wrongPw = await POST('/auth/login', { email: custEmail, password: 'wrongpassword', role: 'customer' });
     ok(unknown.body?.message === wrongPw.body?.message, 'login cannot be used to enumerate accounts');
 
-    const cust = (await POST('/auth/login', { email: custEmail, password: PW })).body;
-    const prov = (await POST('/auth/login', { email: provEmail, password: PW })).body;
+    const cust = (await POST('/auth/login', { email: custEmail, password: PW, role: 'customer' })).body;
+    const prov = (await POST('/auth/login', { email: provEmail, password: PW, role: 'provider' })).body;
     ok(Boolean(cust?.token && prov?.token), 'login issues access tokens');
 
     r = await GET('/auth/me', 'garbage.token');
@@ -101,7 +101,7 @@ const stamp = Date.now();
     ]) {
         // Admin-level accounts need the admin code (set E2E_ADMIN_CODE to the server's code).
         const adminCode = ['admin', 'superadmin'].includes(role) ? process.env.E2E_ADMIN_CODE : undefined;
-        const res = await POST('/auth/login', { email, password: PW, adminCode });
+        const res = await POST('/auth/login', { email, password: PW, adminCode, role });
         seeded[role] = res.body?.token;
         ok(res.status === 200, `seeded ${role} account signs in (${email})`);
     }
@@ -184,7 +184,7 @@ const stamp = Date.now();
 
     const outsiderEmail = `e2e-outsider-${stamp}@test.com`;
     await POST('/auth/register', { name: 'Outsider', email: outsiderEmail, password: PW, role: 'customer' });
-    const outsider = (await POST('/auth/login', { email: outsiderEmail, password: PW })).body;
+    const outsider = (await POST('/auth/login', { email: outsiderEmail, password: PW, role: 'customer' })).body;
     r = await GET(`/bookings/${bookingId}`, outsider.token);
     ok(r.status === 403, 'a third party cannot read the negotiation (403, not 500)');
 

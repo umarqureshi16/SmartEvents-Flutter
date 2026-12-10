@@ -58,14 +58,14 @@ describe('Authentication', () => {
 
         it('never returns the password hash', async () => {
             const { email } = await makeUser('customer');
-            const res = await api().post('/api/v1/auth/login').send({ email, password: PASSWORD });
+            const res = await api().post('/api/v1/auth/login').send({ email, password: PASSWORD, role: 'customer' });
             expect(res.body.user.password).toBeUndefined();
         });
 
         it('gives the same message for unknown email and wrong password, preventing enumeration', async () => {
             const { email } = await makeUser('customer');
-            const unknown = await api().post('/api/v1/auth/login').send({ email: 'nobody@test.com', password: PASSWORD });
-            const wrongPw = await api().post('/api/v1/auth/login').send({ email, password: 'wrongpassword' });
+            const unknown = await api().post('/api/v1/auth/login').send({ email: 'nobody@test.com', password: PASSWORD, role: 'customer' });
+            const wrongPw = await api().post('/api/v1/auth/login').send({ email, password: 'wrongpassword', role: 'customer' });
 
             expect(unknown.status).toBe(401);
             expect(wrongPw.status).toBe(401);
@@ -75,7 +75,7 @@ describe('Authentication', () => {
         it('blocks a banned account', async () => {
             const { email } = await makeUser('customer');
             await User.updateOne({ email }, { status: 'banned' });
-            const res = await api().post('/api/v1/auth/login').send({ email, password: PASSWORD });
+            const res = await api().post('/api/v1/auth/login').send({ email, password: PASSWORD, role: 'customer' });
             expect(res.status).toBe(403);
         });
     });
@@ -135,10 +135,10 @@ describe('Authentication', () => {
                 .send({ token: user.resetPasswordToken, password: 'Brand!New7Key' });
             expect(resetRes.status).toBe(200);
 
-            const login = await api().post('/api/v1/auth/login').send({ email, password: 'Brand!New7Key' });
+            const login = await api().post('/api/v1/auth/login').send({ email, password: 'Brand!New7Key', role: 'customer' });
             expect(login.status).toBe(200);
 
-            const oldLogin = await api().post('/api/v1/auth/login').send({ email, password: PASSWORD });
+            const oldLogin = await api().post('/api/v1/auth/login').send({ email, password: PASSWORD, role: 'customer' });
             expect(oldLogin.status).toBe(401);
         });
 
@@ -174,7 +174,8 @@ describe('Authentication', () => {
             // Attempting to login before verifying must fail with 403
             const loginRes = await api().post('/api/v1/auth/login').send({
                 email,
-                password: PASSWORD
+                password: PASSWORD,
+                role: 'customer'
             });
             expect(loginRes.status).toBe(403);
             expect(loginRes.body.message).toMatch(/verify/i);
@@ -191,7 +192,8 @@ describe('Authentication', () => {
             // Login succeeds after verification
             const afterLogin = await api().post('/api/v1/auth/login').send({
                 email,
-                password: PASSWORD
+                password: PASSWORD,
+                role: 'customer'
             });
             expect(afterLogin.status).toBe(200);
         });

@@ -28,7 +28,7 @@ describe('Super admin can change the admin signup code', () => {
 
         // Both codes sign an admin in: the one set on the server (Render) always
         // works, so the owner can never be locked out by a console change.
-        const signIn = (adminCode) => api().post('/api/v1/auth/login').send({ email: admin.email, password: PASSWORD, adminCode });
+        const signIn = (adminCode) => api().post('/api/v1/auth/login').send({ email: admin.email, password: PASSWORD, adminCode, role: 'admin' });
         expect((await signIn('env-admin-code-123')).status).toBe(200);
         expect((await signIn(NEW_CODE)).status).toBe(200);
         expect((await signIn('not-the-code-1')).status).toBe(403);

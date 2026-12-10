@@ -3,6 +3,7 @@ const env = require('../config/env');
 const User = require('../models/User');
 const { ACCESS_COOKIE } = require('../utils/authCookies');
 const { isTrustedRequest } = require('../utils/csrf');
+const sessionRevocation = require('../services/sessionRevocation');
 
 // Validated at boot by config/env.js, which refuses to start without it.
 const JWT_SECRET = env.JWT_SECRET;
@@ -54,7 +55,14 @@ const verifyToken = (req, res, next) => {
         try {
             // Trust the database, not the token: a banned or demoted user
             // must lose access immediately rather than when the JWT expires.
-            const account = await User.findById(decoded.id).select('role status').lean();
+            const [account, revoked] = await Promise.all([
+                User.findById(decoded.id).select('role status').lean(),
+                sessionRevocation.isRevoked(decoded.sid),
+            ]);
+            // A session that was signed out stays out, even with a copied token.
+            if (revoked) {
+                return res.status(401).json({ success: false, message: 'This session has ended. Please sign in again.', code: 'TOKEN_REVOKED' });
+            }
             if (!account) {
                 return res.status(401).json({ success: false, message: 'Account no longer exists', code: 'TOKEN_INVALID' });
             }

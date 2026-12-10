@@ -6,7 +6,7 @@ const jwt = require('jsonwebtoken');
 const ORIGIN = require('../../config/env').allowedOrigins[0];
 
 const cookieLogin = async (email) => {
-    const res = await api().post('/api/v1/auth/login').set('X-Auth-Mode', 'cookie').send({ email, password: PASSWORD });
+    const res = await api().post('/api/v1/auth/login').set('X-Auth-Mode', 'cookie').send({ email, password: PASSWORD, role: 'customer' });
     const setCookie = res.headers['set-cookie'] || [];
     const pick = (name) => setCookie.find(c => c.startsWith(`${name}=`));
     const val = (name) => pick(name)?.split(';')[0].split('=').slice(1).join('=');
@@ -30,7 +30,7 @@ describe('Cookie sessions', () => {
 
     test('other clients still receive tokens in the body', async () => {
         const u = await makeUser('customer');
-        const res = await api().post('/api/v1/auth/login').send({ email: u.email, password: PASSWORD });
+        const res = await api().post('/api/v1/auth/login').send({ email: u.email, password: PASSWORD, role: 'customer' });
         expect(res.body.token).toBeTruthy();
         expect(res.body.refreshToken).toBeTruthy();
     });

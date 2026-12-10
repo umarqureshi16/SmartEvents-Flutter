@@ -42,14 +42,14 @@ describe('Super Admin signs in with the access code only', () => {
 
     test('email and password no longer sign the Super Admin in', async () => {
         const owner = await makeSuperAdmin();
-        const res = await api().post('/api/v1/auth/login').send({ email: owner.email, password: PASSWORD, adminCode: 'test-admin-code-123' });
+        const res = await api().post('/api/v1/auth/login').send({ email: owner.email, password: PASSWORD, adminCode: 'test-admin-code-123', role: 'superadmin' });
         expect(res.status).toBe(403);
         expect(res.body.code).toBe('SUPERADMIN_USE_CODE');
     });
 
     test('a wrong password does not reveal that the email is the Super Admin', async () => {
         const owner = await makeSuperAdmin();
-        const res = await api().post('/api/v1/auth/login').send({ email: owner.email, password: 'Wrong!Pass1' });
+        const res = await api().post('/api/v1/auth/login').send({ email: owner.email, password: 'Wrong!Pass1', role: 'superadmin' });
         expect(res.status).toBe(401);
         expect(res.body.message).toBe('Invalid email or password.');
     });
@@ -78,7 +78,7 @@ describe('Super Admin creates accounts and sets their role', () => {
         expect(res.status).toBe(201);
         expect(res.body.data).toMatchObject({ role: 'admin', isEmailVerified: true });
         expect(res.body.data.password).toBeUndefined();
-        const login = await api().post('/api/v1/auth/login').send({ email: 'newadmin@test.com', password: PASSWORD, adminCode: 'test-admin-code-123' });
+        const login = await api().post('/api/v1/auth/login').send({ email: 'newadmin@test.com', password: PASSWORD, adminCode: 'test-admin-code-123', role: 'admin' });
         expect(login.status).toBe(200);
         expect(await AuditLog.findOne({ action: 'ACCOUNT_CREATED' })).toBeTruthy();
     });

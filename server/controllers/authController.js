@@ -1,7 +1,8 @@
 const authService = require('../services/authService');
 const env = require('../config/env');
 const { asyncHandler } = require('../middleware/errors');
-const { REFRESH_COOKIE, setAuthCookies, clearAuthCookies, sendSession } = require('../utils/authCookies');
+const { ACCESS_COOKIE, REFRESH_COOKIE, clearAuthCookies, sendSession } = require('../utils/authCookies');
+const sessionRevocation = require('../services/sessionRevocation');
 const { isTrustedRequest } = require('../utils/csrf');
 
 exports.signup = asyncHandler(async (req, res, next) => {
@@ -37,24 +38,10 @@ exports.googleLogin = asyncHandler(async (req, res, next) => {
     sendSession(req, res, result);
 });
 
-// New callback endpoint for OAuth "code" flow (used with Render redirect URL)
-exports.googleCallback = asyncHandler(async (req, res, next) => {
-    // Google may send the auth code as a query parameter or in the POST body
-    const code = req.body.code || req.query.code;
-    if (!code) {
-        return res.status(400).json({ success: false, message: 'Missing authorization code' });
-    }
-    // Re‑use the existing service – it will exchange the code for tokens and return a JWT
-    const result = await authService.googleAuth(code, null);
-    // Hand the session over in cookies. The token used to travel in the redirect
-    // URL, where it ended up in browser history, proxy logs and Referer headers.
-    setAuthCookies(res, result);
-    res.redirect(`${env.CLIENT_URL}/`);
-});
 
 exports.login = asyncHandler(async (req, res, next) => {
-    const { email, password, adminCode } = req.body;
-    const result = await authService.login(email, password, adminCode);
+    const { email, password, adminCode, role } = req.body;
+    const result = await authService.login(email, password, adminCode, role);
     sendSession(req, res, result);
 });
 
@@ -128,6 +115,23 @@ exports.refresh = asyncHandler(async (req, res, next) => {
 });
 
 exports.logout = asyncHandler(async (req, res) => {
+    // End this session on the server too: its tokens (from the cookie, the
+    // Authorization header or the app's refresh token) stop working now, not
+    // when they expire. Other devices keep their own sessions.
+    const jwt = require('jsonwebtoken');
+    const { JWT_SECRET } = require('../middleware/authMiddleware');
+    const presented = [
+        req.headers.authorization?.split(' ')[1],
+        req.cookies?.[ACCESS_COOKIE],
+        req.cookies?.[REFRESH_COOKIE],
+        typeof req.body?.refreshToken === 'string' ? req.body.refreshToken : null,
+    ].filter(Boolean);
+    for (const token of presented) {
+        try {
+            const { sid } = jwt.verify(token, JWT_SECRET, { ignoreExpiration: true });
+            await sessionRevocation.revoke(sid);
+        } catch { /* not one of ours: nothing to end */ }
+    }
     clearAuthCookies(res);
     res.json({ success: true, message: 'Identity terminated from active session.' });
 });
@@ -244,6 +248,6 @@ exports.removePushToken = asyncHandler(async (req, res) => {
 });
 
 exports.socketToken = asyncHandler(async (req, res) => {
-    const socketToken = authService.generateSocketToken({ id: req.user.id, role: req.user.role });
+    const socketToken = authService.generateSocketToken({ id: req.user.id, role: req.user.role, ...(req.user.sid ? { sid: req.user.sid } : {}) });
     res.json({ success: true, socketToken });
 });

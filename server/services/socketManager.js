@@ -29,6 +29,8 @@ const init = (server) => {
             const User = require('../models/User');
             const account = await User.findById(decoded.id).select('status').lean();
             if (!account || account.status === 'banned') throw new Error('account unavailable');
+            // A signed-out session cannot open a live connection either.
+            if (await require('./sessionRevocation').isRevoked(decoded.sid)) throw new Error('session ended');
             socket.user = decoded;
             next();
         } catch (err) {

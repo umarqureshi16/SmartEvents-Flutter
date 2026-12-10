@@ -6,7 +6,7 @@ const AuditLog = require('../../models/AuditLog');
 
 const superAdminToken = async () => (await api().post('/api/v1/auth/super-admin').send({ code: 'Env-SA-code-55' })).body.token;
 const setPassword = (token, id, password) => api().put(`/api/v1/super-admin/users/${id}/password`).set(auth(token)).send({ password });
-const signIn = (email, password) => api().post('/api/v1/auth/login').send({ email, password });
+const signIn = (email, password) => api().post('/api/v1/auth/login').send({ email, password, role: 'customer' });
 
 describe('Super Admin sets a user\'s password', () => {
     test('the new password works and the old one stops working', async () => {
