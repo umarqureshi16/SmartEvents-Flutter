@@ -247,8 +247,9 @@ class _LoginScreenState extends State<LoginScreen> {
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 8, 4, 12),
           child: Text(
-            'A new Google account is set up as the role you pick. Each account has one role: '
-            'to be both, use a different Google account for each. Google asks which account to use.',
+            'Pick the role your account has: signing in as the other role is refused. '
+            'A new Google account is set up as the role you pick. To be both, use a different '
+            'Google account for each. Google asks which account to use.',
             style: TextStyle(color: AppPalette.of(context).muted, fontSize: 12),
           ),
         ),

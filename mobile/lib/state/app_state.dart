@@ -170,9 +170,6 @@ class AppState extends ChangeNotifier {
     });
     await _start(res);
     FirebaseService.instance.logEvent('login', {'method': 'google'});
-    // That Google account already has the other role: say so.
-    final note = res['roleNote'];
-    if (note is String && note.isNotEmpty) _say(note, seconds: 9);
   }
 
   /// Replaces the signed-in user's details after a profile change.
